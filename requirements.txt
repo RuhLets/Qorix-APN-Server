@@ -1,16 +1,2 @@
-# Kurumsal APN & RADIUS AAA Sunucusu - RADIUS Server Bağımlılıkları
-# Kurulum: pip install -r requirements.txt
-
-# Web Yönetim Paneli
 flask>=3.0.0
-
-# Üretim Tipi Multi-Threaded WSGI Web Sunucusu (Prodüksiyon Kararlılığı)
 waitress>=3.0.0
-
-# Not: RADIUS protokolü, IP yönetimi, loglama ve SQLite için
-# Python standart kütüphanesi kullanılır (ek C kütüphanesi gerekmez):
-#   - socket, struct, hashlib   → RADIUS UDP protokolü
-#   - ipaddress                 → IP subnet yönetimi
-#   - threading, collections    → Thread-safe veri yapıları
-#   - sqlite3                   → Kalıcı depolama (WAL Modu)
-#   - logging, json, csv        → Log ve raporlama
