@@ -1,0 +1,447 @@
+{% extends "base.html" %}
+{% block page_title %}<span data-i18n="whitelist_title">Yetkili Terminal / GSM Listesi (Erişim Kontrolü)</span>{% endblock %}
+{% block content %}
+<div class="card p-3 mb-4">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <div class="p-2 rounded-3 bg-primary-subtle text-primary"><i class="bi bi-shield-check" style="font-size: 1.5rem;"></i></div>
+      <div>
+        <div class="d-flex align-items-center gap-2">
+          <span class="text-muted small fw-semibold" data-i18n="whitelist_sec_mode">Erişim Kontrol Politikası:</span>
+          <span id="secModeBadge" class="badge bg-primary-subtle text-primary border border-primary-subtle font-mono" data-i18n="whitelist_mode_strict">Sıkı Doğrulama (Yalnızca Yetkili Cihazlar)</span>
+        </div>
+      </div>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <button class="btn btn-sm btn-outline-success d-flex align-items-center gap-2" onclick="downloadWhitelistCSV()" data-i18n="whitelist_btn_export_csv">
+        <i class="bi bi-download"></i> CSV İndir
+      </button>
+      <button class="btn btn-sm btn-outline-primary d-flex align-items-center gap-2" onclick="openBulkTerminalModal()" data-i18n="whitelist_btn_bulk_add">
+        <i class="bi bi-file-earmark-spreadsheet"></i> + Toplu Terminal Ekle
+      </button>
+      <button class="btn btn-sm btn-primary d-flex align-items-center gap-2" onclick="openAddTerminalModal()" data-i18n="whitelist_btn_add">
+        <i class="bi bi-plus-circle"></i> + Yeni Terminal Ekle
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-4">
+    <div class="card p-3">
+      <div class="text-muted small fw-medium" data-i18n="whitelist_card_total">Yetkili Numara</div>
+      <div class="h3 fw-bold mb-0 font-mono text-primary" id="wlTotalCount">0</div>
+    </div>
+  </div>
+  <div class="col-4">
+    <div class="card p-3">
+      <div class="text-muted small fw-medium" data-i18n="whitelist_card_active">Aktif İzinli</div>
+      <div class="h3 fw-bold mb-0 font-mono text-success" id="wlActiveCount">0</div>
+    </div>
+  </div>
+  <div class="col-4">
+    <div class="card p-3">
+      <div class="text-muted small fw-medium" data-i18n="whitelist_card_disabled">Pasif / Engelli</div>
+      <div class="h3 fw-bold mb-0 font-mono text-danger" id="wlDisabledCount">0</div>
+    </div>
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header bg-transparent border-0 d-flex flex-wrap align-items-center justify-content-between gap-3 p-3">
+    <div class="d-flex align-items-center gap-2">
+      <input type="search" id="wlSearchInput" name="search_whitelist_query" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" class="form-control form-control-sm" placeholder="Numara veya açıklama ara..." data-i18n-placeholder="whitelist_search_ph" style="width: 260px;" oninput="filterWhitelist()">
+      <div class="d-flex align-items-center gap-1 small text-muted">
+        <span data-i18n="whitelist_filter_status">Durum:</span>
+        <select id="wlFilterStatus" class="form-select form-select-sm" style="width: 140px;" onchange="filterWhitelist()">
+          <option value="all" data-i18n="all">Tümü</option>
+          <option value="1" data-i18n="whitelist_filter_active">Yalnızca İzin Verilenler</option>
+          <option value="0" data-i18n="whitelist_filter_disabled">Yalnızca Engellenenler</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th style="min-width: 210px;" data-i18n="whitelist_th_number">Terminal / GSM Numarası</th>
+          <th data-i18n="whitelist_th_desc">Tanımlayıcı Açıklama</th>
+          <th data-i18n="whitelist_th_ip">Tahsisli / Sabit IP</th>
+          <th data-i18n="whitelist_th_status">Erişim İzni</th>
+          <th data-i18n="whitelist_th_created">Eklenme Tarihi</th>
+          <th class="text-end" data-i18n="actions">İşlemler</th>
+        </tr>
+      </thead>
+      <tbody id="whitelistTableBody">
+        <tr>
+          <td colspan="6" class="text-center text-muted py-4 small" data-i18n="loading">Yükleniyor...</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="modal fade" id="addTerminalModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form autocomplete="off" onsubmit="return false;">
+        <div class="modal-header">
+          <h5 class="modal-title font-mono small fw-bold" data-i18n="modal_add_wl_title">Yeni Yetkili Terminal / GSM Ekle</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label text-muted small" data-i18n="modal_add_wl_num_lbl">GSM / Terminal Numarası (Calling-Station-Id)</label>
+            <input type="text" id="addWlNumber" class="form-control form-control-sm font-mono" placeholder="Örnek: 905321234567" data-i18n-placeholder="modal_add_wl_num_ph" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label text-muted small" data-i18n="modal_add_wl_desc_lbl">Açıklama / Sahip Bilgisi</label>
+            <input type="text" id="addWlDesc" class="form-control form-control-sm" placeholder="Örnek: Güvenlik Kamerası 4 - Giriş Kapısı" data-i18n-placeholder="modal_add_wl_desc_ph" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true">
+          </div>
+          <div class="mb-3">
+            <label class="form-label text-muted small d-flex justify-content-between align-items-center">
+              <span data-i18n="modal_add_wl_ip_lbl">Sabit IP Adresi (Opsiyonel)</span>
+              <span class="text-muted small font-mono" style="font-size: 0.75rem;" data-i18n="modal_add_wl_ip_hint">(Boş bırakılırsa havuzdan atanır)</span>
+            </label>
+            <input type="text" id="addWlIp" class="form-control form-control-sm font-mono" placeholder="Örnek: 192.168.248.50" data-i18n-placeholder="modal_add_wl_ip_ph" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true">
+          </div>
+          <div class="mb-3">
+            <label class="form-label text-muted small" data-i18n="modal_add_wl_status_lbl">Başlangıç Durumu</label>
+            <select id="addWlStatus" class="form-select form-select-sm">
+              <option value="1" data-i18n="modal_add_wl_opt_active">Aktif (Erişime İzin Ver)</option>
+              <option value="0" data-i18n="modal_add_wl_opt_passive">Pasif (Erişimi Engelle)</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal" data-i18n="cancel">İptal</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="submitAddWhitelist()" data-i18n="add">Ekle</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="bulkTerminalModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title font-mono small fw-bold" data-i18n="modal_bulk_wl_title">Toplu Yetkili Terminal / GSM Ekle</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-info-subtle border-0 small mb-3">
+          <div class="fw-semibold mb-1" data-i18n="modal_bulk_wl_info_title"><i class="bi bi-info-circle me-1"></i> Toplu Yükleme Formatı:</div>
+          <div class="text-muted mb-2" data-i18n="modal_bulk_wl_desc">Her satıra bir kayıt gelecek şekilde virgül (,) ile ayırarak giriniz:</div>
+          <code class="d-block p-2 rounded bg-body font-mono small mb-2">GSM_NO, Açıklama / İsim, Statik_IP (IP opsiyoneldir)</code>
+          <div class="text-muted small">
+            <b>Örnek format:</b><br>
+            <code>905321234567, Güvenlik Kamerası 1, 192.168.248.50</code><br>
+            <code>905321234568, Saha Sensörü A</code><br>
+            <code>905321234569, Giriş Turnikesi, 192.168.248.52</code>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label text-muted small fw-semibold" data-i18n="modal_bulk_wl_textarea_lbl">Terminal Listesi (CSV Formatı)</label>
+          <textarea id="bulkWlText" class="form-control font-mono small" rows="8" placeholder="905321234567, Kamera 1, 192.168.248.50&#10;905321234568, Sensör 2&#10;905321234569, Sayaç 3, 192.168.248.52"></textarea>
+        </div>
+        <div id="bulkErrorAlert" class="alert alert-danger small d-none"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal" data-i18n="cancel">İptal</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btnSubmitBulk" onclick="submitBulkWhitelist()" data-i18n="modal_bulk_btn_submit">Toplu Ekle ve Onayla</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="editDescModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title font-mono small fw-bold" data-i18n="modal_edit_desc_title">Terminal Açıklama & Sabit IP Güncelle</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editDescStationId">
+        <div class="mb-3">
+          <label class="form-label text-muted small" data-i18n="modal_add_wl_num_lbl">GSM / Terminal Numarası (Calling-Station-Id)</label>
+          <div class="p-2 rounded bg-body font-mono fw-bold text-primary" id="editDescStationDisplay"></div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label text-muted small" data-i18n="modal_add_wl_desc_lbl">Tanımlayıcı Açıklama / İsim</label>
+          <input type="text" id="editDescInput" class="form-control form-control-sm" placeholder="Örnek: Güvenlik Kamerası 4 - Giriş Kapısı" data-i18n-placeholder="modal_edit_desc_ph" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true">
+        </div>
+        <div class="mb-3">
+          <label class="form-label text-muted small">Sabit IP Adresi</label>
+          <input type="text" id="editStaticIpInput" class="form-control form-control-sm font-mono" placeholder="Örnek: 10.0.0.50" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal" data-i18n="cancel">İptal</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btnSubmitEditDesc" onclick="submitEditDescription()" data-i18n="save">Kaydet</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let allWl = [];
+
+function downloadWhitelistCSV() {
+  const a = document.createElement('a');
+  a.href = '/api/whitelist/csv';
+  a.download = 'whitelist_' + new Date().toISOString().slice(0,10) + '.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+async function fetchWhitelist() {
+  try {
+    const res = await fetch('/api/whitelist');
+    const data = await res.json();
+    allWl = data.numbers || [];
+    renderWhitelist();
+  } catch(e){}
+}
+
+function renderWhitelist() {
+  const q = (document.getElementById('wlSearchInput').value || '').toLowerCase();
+  const st = document.getElementById('wlFilterStatus').value;
+  
+  let active = 0, disabled = 0;
+  allWl.forEach(w => { 
+    const isEn = (w.enabled !== undefined) ? w.enabled : (w.is_active !== undefined ? w.is_active : true);
+    if (isEn) active++; else disabled++; 
+  });
+  document.getElementById('wlTotalCount').textContent = allWl.length;
+  document.getElementById('wlActiveCount').textContent = active;
+  document.getElementById('wlDisabledCount').textContent = disabled;
+
+  const filtered = allWl.filter(w => {
+    const isEn = (w.enabled !== undefined) ? w.enabled : (w.is_active !== undefined ? w.is_active : true);
+    const matchQ = (w.calling_station_id || '').toLowerCase().includes(q) || 
+                   (w.description || '').toLowerCase().includes(q) ||
+                   (w.assigned_ip || '').toLowerCase().includes(q);
+    const matchSt = st === 'all' ? true : (st === '1' ? isEn : !isEn);
+    return matchQ && matchSt;
+  });
+
+  const tbody = document.getElementById('whitelistTableBody');
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4 small" data-i18n="whitelist_no_data">${window.i18n ? window.i18n.t('whitelist_no_data') : 'Kayıtlı terminal bulunamadı.'}</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = filtered.map(w => {
+    const isEn = (w.enabled !== undefined) ? w.enabled : (w.is_active !== undefined ? w.is_active : true);
+    const allowedText = window.i18n ? window.i18n.t('whitelist_badge_allowed') : 'İzin Verildi (Whitelist)';
+    const blockedText = window.i18n ? window.i18n.t('whitelist_badge_blocked') : 'Engellendi (Pasif)';
+    const toggleTitle = window.i18n ? window.i18n.t('whitelist_btn_toggle') : 'Durum Değiştir';
+    const editDescTitle = window.i18n ? window.i18n.t('whitelist_btn_edit_desc') : 'Açıklamayı Düzenle';
+    const dynPoolText = window.i18n ? window.i18n.t('dynamic_pool') : 'Dinamik (Havuz)';
+    const ipDisplay = w.assigned_ip ? `<span class="badge bg-primary-subtle text-primary font-mono fw-bold">${w.assigned_ip}</span>` : `<span class="text-muted small font-mono">${dynPoolText}</span>`;
+    return `
+    <tr>
+      <td class="font-mono fw-bold text-primary text-nowrap"><i class="bi bi-phone me-2 text-muted"></i>${w.calling_station_id}</td>
+      <td class="small">
+        <div class="d-flex align-items-center justify-content-between gap-2 p-1 rounded" role="button" onclick="openEditDescModal('${w.calling_station_id}')" title="${editDescTitle}" style="cursor: pointer;">
+          <span class="${w.description ? 'text-main fw-medium' : 'text-muted fst-italic'}">${w.description || '-'}</span>
+          <i class="bi bi-pencil text-muted opacity-50 small ms-1"></i>
+        </div>
+      </td>
+      <td>${ipDisplay}</td>
+      <td>
+        <span class="badge bg-${isEn ? 'success' : 'danger'}-subtle text-${isEn ? 'success' : 'danger'} font-mono">
+          ${isEn ? allowedText : blockedText}
+        </span>
+      </td>
+      <td class="small text-muted text-nowrap">${window.formatDate ? window.formatDate(w.created_at) : (w.created_at || '-')}</td>
+      <td class="text-end text-nowrap">
+        <button class="btn btn-sm btn-outline-primary py-0 px-2 me-1" onclick="openEditDescModal('${w.calling_station_id}')" title="${editDescTitle}">
+          <i class="bi bi-pencil"></i>
+        </button>
+        <button class="btn btn-sm btn-outline-secondary py-0 px-2 me-1" onclick="toggleTerminal('${w.calling_station_id}')" title="${toggleTitle}">
+          <i class="bi bi-arrow-repeat"></i>
+        </button>
+        <button class="btn btn-sm btn-outline-danger py-0 px-2" onclick="deleteTerminal('${w.calling_station_id}')" title="${window.i18n ? window.i18n.t('delete') : 'Sil'}">
+          <i class="bi bi-trash"></i>
+        </button>
+      </td>
+    </tr>
+  `;
+  }).join('');
+}
+
+function filterWhitelist() { renderWhitelist(); }
+
+function openEditDescModal(cid) {
+  const item = allWl.find(x => x.calling_station_id === cid);
+  if (!item) return;
+  document.getElementById('editDescStationId').value = cid;
+  document.getElementById('editDescStationDisplay').textContent = cid;
+  document.getElementById('editDescInput').value = item.description || '';
+  const ipInp = document.getElementById('editStaticIpInput');
+  if (ipInp) ipInp.value = item.assigned_ip || '';
+  new bootstrap.Modal(document.getElementById('editDescModal')).show();
+}
+
+async function submitEditDescription() {
+  const cid = document.getElementById('editDescStationId').value.trim();
+  const desc = document.getElementById('editDescInput').value.trim();
+  const ipInp = document.getElementById('editStaticIpInput');
+  const staticIp = ipInp ? ipInp.value.trim() : '';
+  const btn = document.getElementById('btnSubmitEditDesc');
+  if (!cid) return;
+  try {
+    if (btn) btn.disabled = true;
+    const res = await fetch(`/api/whitelist/${encodeURIComponent(cid)}/description`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ description: desc, static_ip: staticIp })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      const modalEl = document.getElementById('editDescModal');
+      const inst = bootstrap.Modal.getInstance(modalEl);
+      if (inst) inst.hide();
+      const item = allWl.find(x => x.calling_station_id === cid);
+      if (item) {
+        item.description = desc;
+        if (data.assigned_ip) item.assigned_ip = data.assigned_ip;
+      }
+      renderWhitelist();
+      if (window.showToast) {
+        window.showToast(data.message || (window.i18n ? window.i18n.t('modal_edit_desc_saved') : 'Bilgiler başarıyla güncellendi.'), 'success');
+      }
+    } else {
+      alert(data.message || (window.i18n ? window.i18n.t('error') : 'Hata'));
+    }
+  } catch(e) {
+    alert(e.message);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function openAddTerminalModal() {
+  document.getElementById('addWlNumber').value = '';
+  document.getElementById('addWlDesc').value = '';
+  document.getElementById('addWlIp').value = '';
+  document.getElementById('addWlStatus').value = '1';
+  new bootstrap.Modal(document.getElementById('addTerminalModal')).show();
+}
+
+function openBulkTerminalModal() {
+  document.getElementById('bulkWlText').value = '';
+  const errEl = document.getElementById('bulkErrorAlert');
+  if (errEl) {
+    errEl.classList.add('d-none');
+    errEl.innerHTML = '';
+  }
+  new bootstrap.Modal(document.getElementById('bulkTerminalModal')).show();
+}
+
+async function submitAddWhitelist() {
+  const cid = document.getElementById('addWlNumber').value.trim();
+  const desc = document.getElementById('addWlDesc').value.trim();
+  const ip = document.getElementById('addWlIp').value.trim();
+  const en = document.getElementById('addWlStatus').value === '1';
+  if (!cid) {
+    alert('Lütfen Calling-Station-ID (GSM Numarası) giriniz.');
+    return;
+  }
+  try {
+    const res = await fetch('/api/whitelist/add', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ 
+        calling_station_id: cid, 
+        description: desc, 
+        static_ip: ip,
+        ip: ip,
+        is_active: en, 
+        enabled: en 
+      })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      bootstrap.Modal.getInstance(document.getElementById('addTerminalModal')).hide();
+      fetchWhitelist();
+    } else {
+      alert(data.message || (window.i18n ? window.i18n.t('error') : 'Hata'));
+    }
+  } catch(e){ alert(e.message); }
+}
+
+async function submitBulkWhitelist() {
+  const text = document.getElementById('bulkWlText').value.trim();
+  const errEl = document.getElementById('bulkErrorAlert');
+  const btn = document.getElementById('btnSubmitBulk');
+  
+  if (!text) {
+    errEl.classList.remove('d-none');
+    errEl.textContent = 'Lütfen en az bir terminal satırı giriniz.';
+    return;
+  }
+  
+  errEl.classList.add('d-none');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Ekleniyor...';
+  
+  try {
+    const res = await fetch('/api/whitelist/bulk', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ lines: text })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      bootstrap.Modal.getInstance(document.getElementById('bulkTerminalModal')).hide();
+      fetchWhitelist();
+    } else {
+      errEl.classList.remove('d-none');
+      errEl.innerHTML = data.message || 'Hata oluştu.';
+    }
+  } catch(e) {
+    errEl.classList.remove('d-none');
+    errEl.textContent = e.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = window.i18n ? window.i18n.t('modal_bulk_btn_submit') : 'Toplu Ekle ve Onayla';
+  }
+}
+
+async function toggleTerminal(cid) {
+  try {
+    const res = await fetch(`/api/whitelist/${encodeURIComponent(cid)}/toggle`, { method: 'POST' });
+    const data = await res.json();
+    if (data.ok) fetchWhitelist();
+  } catch(e){}
+}
+
+async function deleteTerminal(cid) {
+  const confirmed = await showConfirm(window.i18n ? window.i18n.t('confirm_action') : `'${cid}' numaralı terminali yetkili listeden silmek istediğinize emin misiniz?`);
+  if (!confirmed) return;
+  try {
+    const res = await fetch(`/api/whitelist/${encodeURIComponent(cid)}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (data.ok) {
+      window.showToast(`'${cid}' terminali başarıyla silindi.`, 'success');
+      fetchWhitelist();
+    } else {
+      window.showToast(data.message || (window.i18n ? window.i18n.t('error') : 'Hata'), 'danger');
+    }
+  } catch(e){
+    window.showToast(e.message, 'danger');
+  }
+}
+
+fetchWhitelist();
+window.addEventListener('languageChanged', () => { renderWhitelist(); });
+</script>
+{% endblock %}

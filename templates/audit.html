@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% block page_title %}<span data-i18n="audit_title">Yönetici Denetim İzi & İşlem Günlüğü (Audit Trail)</span>{% endblock %}
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card p-3">
+      <div class="text-muted small fw-medium" data-i18n="audit_card_total">Toplam İşlem Kaydı</div>
+      <div class="h3 fw-bold mb-0 font-mono text-primary" id="auditStatTotal">0</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card p-3">
+      <div class="text-muted small fw-medium" data-i18n="audit_card_success">Başarılı İşlem (Sayfada)</div>
+      <div class="h3 fw-bold mb-0 font-mono text-success" id="auditStatSuccess">0</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card p-3">
+      <div class="text-muted small fw-medium" data-i18n="audit_card_failed">Hatalı / Engellenen</div>
+      <div class="h3 fw-bold mb-0 font-mono text-danger" id="auditStatFailed">0</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card p-3">
+      <div class="text-muted small fw-medium" data-i18n="audit_card_last_user">Son İşlem Yapan</div>
+      <div class="h3 fw-bold mb-0 font-mono text-info text-truncate" id="auditStatLastUser">-</div>
+    </div>
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header bg-transparent border-0 d-flex flex-wrap align-items-center justify-content-between gap-3 p-3">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <input type="search" id="auditSearchInput" name="search_audit_query" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" class="form-control form-control-sm" placeholder="Kullanıcı, eylem, numara, IP ara..." data-i18n-placeholder="audit_search_ph" style="width: 250px;" oninput="filterAudit()">
+      
+      <div class="d-flex align-items-center gap-1 small text-muted">
+        <select id="auditFilterAction" class="form-select form-select-sm" style="width: 160px;" onchange="filterAudit()">
+          <option value="all" data-i18n="audit_filter_action">Tüm Eylemler</option>
+          <option value="AUTH" data-i18n="audit_act_auth">Giriş / Çıkış (AUTH)</option>
+          <option value="PASS" data-i18n="audit_act_pass">Şifre Değişimi (PASS)</option>
+          <option value="CONFIG" data-i18n="audit_act_cfg">Sistem Ayarları (CONFIG)</option>
+          <option value="LEASE" data-i18n="audit_act_lease">IP Kiraları (LEASE)</option>
+          <option value="POOL" data-i18n="audit_act_pool">IP Havuzları (POOL)</option>
+          <option value="WL" data-i18n="audit_act_wl">Yetkili Listesi (WL)</option>
+          <option value="USER" data-i18n="audit_act_user">Kullanıcı Yönetimi (USER)</option>
+          <option value="BACKUP" data-i18n="audit_act_backup">Veritabanı Yedeği (BACKUP)</option>
+        </select>
+      </div>
+
+      <div class="d-flex align-items-center gap-1 small text-muted">
+        <span data-i18n="show">Göster:</span>
+        <select id="auditPageSize" class="form-select form-select-sm" style="width: 80px;" onchange="renderAudit()">
+          <option value="25">25</option>
+          <option value="50" selected>50</option>
+          <option value="100">100</option>
+          <option value="all" data-i18n="all">Tümü</option>
+        </select>
+      </div>
+
+      <a href="/api/audit/csv" class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1">
+        <i class="bi bi-download"></i> <span data-i18n="download_csv">Raporu İndir (.CSV)</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th data-i18n="audit_th_time">Zaman</th>
+          <th data-i18n="audit_th_user">Kullanıcı</th>
+          <th data-i18n="audit_th_action">Eylem / İşlem</th>
+          <th data-i18n="audit_th_target">Hedef Nesne</th>
+          <th data-i18n="audit_th_ip">İstemci IP</th>
+          <th data-i18n="audit_th_detail">Detaylı Açıklama</th>
+          <th data-i18n="status">Durum</th>
+        </tr>
+      </thead>
+      <tbody id="auditTableBody">
+        {% if initial_logs %}
+          {% for a in initial_logs %}
+            <tr>
+              <td class="font-mono small text-muted">{{ a.timestamp.replace('T', ' ').split('.')[0] if a.timestamp else '-' }}</td>
+              <td class="font-mono fw-semibold text-main"><i class="bi bi-person-fill text-muted me-1"></i>{{ a.username or '-' }}</td>
+              <td><span class="badge bg-secondary-subtle text-muted font-mono">{{ a.action or '-' }}</span></td>
+              <td class="font-mono small text-primary">{{ a.target or '-' }}{% if a.target_description %} <span class="text-muted small">({{ a.target_description }})</span>{% endif %}</td>
+              <td class="font-mono small text-muted">{{ a.ip_address or a.client_ip or '-' }}</td>
+              <td class="small text-muted">{{ a.details or '-' }}</td>
+              <td>
+                <span class="badge bg-{{ 'success' if a.status == 'SUCCESS' else 'danger' }}-subtle text-{{ 'success' if a.status == 'SUCCESS' else 'danger' }} font-mono">
+                  {{ a.status or 'INFO' }}
+                </span>
+              </td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="7" class="text-center text-muted py-4 small" data-i18n="audit_no_records">Henüz denetim izi kaydı bulunmuyor...</td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card-footer bg-transparent border-0 d-flex align-items-center justify-content-between p-3 small text-muted">
+    <div>
+      <span data-i18n="total">Toplam</span>: <b id="auditTotalCount" class="text-main font-mono">{{ initial_logs|length if initial_logs else 0 }}</b> <span data-i18n="logs_stat_showing">kayıt listeleniyor</span>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let allAudit = {{ initial_logs|tojson if initial_logs else '[]' }};
+
+async function fetchAudit() {
+  try {
+    const res = await fetch('/api/audit?page_size=1000');
+    const data = await res.json();
+    if (Array.isArray(data)) {
+      allAudit = data;
+    } else if (data && Array.isArray(data.logs)) {
+      allAudit = data.logs;
+    }
+    renderAudit();
+  } catch(e) {
+    console.error('Audit fetch error:', e);
+  }
+}
+
+function renderAudit() {
+  const q = (document.getElementById('auditSearchInput').value || '').toLowerCase();
+  const act = document.getElementById('auditFilterAction').value;
+  const ps = document.getElementById('auditPageSize').value;
+
+  let succ = 0, fail = 0;
+  allAudit.forEach(a => { 
+    if ((a.status || '').toUpperCase() === 'SUCCESS') succ++; 
+    else fail++; 
+  });
+  
+  document.getElementById('auditStatTotal').textContent = allAudit.length;
+  document.getElementById('auditStatSuccess').textContent = succ;
+  document.getElementById('auditStatFailed').textContent = fail;
+  if (allAudit.length > 0) {
+    document.getElementById('auditStatLastUser').textContent = allAudit[0].username || 'admin';
+  }
+
+  const filtered = allAudit.filter(a => {
+    const matchQ = (a.username || '').toLowerCase().includes(q) ||
+                   (a.action || '').toLowerCase().includes(q) ||
+                   (a.target || '').toLowerCase().includes(q) ||
+                   (a.target_description || '').toLowerCase().includes(q) ||
+                   (a.details || '').toLowerCase().includes(q) ||
+                   (a.ip_address || a.client_ip || '').toLowerCase().includes(q);
+    const matchAct = act === 'all' ? true : (a.action || '').startsWith(act);
+    return matchQ && matchAct;
+  });
+
+  document.getElementById('auditTotalCount').textContent = filtered.length;
+  const tbody = document.getElementById('auditTableBody');
+  if (filtered.length === 0) {
+    const noRecordsTxt = window.i18n ? window.i18n.t('audit_no_records') : 'Kayıt bulunamadı.';
+    tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4 small" data-i18n="audit_no_records">${noRecordsTxt}</td></tr>`;
+    return;
+  }
+  const slice = ps === 'all' ? filtered : filtered.slice(0, parseInt(ps));
+  tbody.innerHTML = slice.map(a => {
+    const isSuccess = (a.status || '').toUpperCase() === 'SUCCESS';
+    const statusClass = isSuccess ? 'success' : 'danger';
+    const clientIp = a.ip_address || a.client_ip || '-';
+    let timeStr = '-';
+    if (a.timestamp) {
+      timeStr = a.timestamp.includes('T') ? a.timestamp.replace('T', ' ').split('.')[0] : a.timestamp;
+    }
+    const targetDescHtml = a.target_description ? ` <span class="text-muted small">(${a.target_description})</span>` : '';
+    return `
+    <tr>
+      <td class="font-mono small text-muted">${timeStr}</td>
+      <td class="font-mono fw-semibold text-main"><i class="bi bi-person-fill text-muted me-1"></i>${a.username || '-'}</td>
+      <td><span class="badge bg-secondary-subtle text-muted font-mono">${a.action || '-'}</span></td>
+      <td class="font-mono small text-primary">${a.target || '-'}${targetDescHtml}</td>
+      <td class="font-mono small text-muted">${clientIp}</td>
+      <td class="small text-muted">${a.details || '-'}</td>
+      <td>
+        <span class="badge bg-${statusClass}-subtle text-${statusClass} font-mono">
+          ${a.status || 'INFO'}
+        </span>
+      </td>
+    </tr>
+  `;
+  }).join('');
+}
+
+function filterAudit() { renderAudit(); }
+
+renderAudit();
+fetchAudit();
+window.addEventListener('languageChanged', () => renderAudit());
+</script>
+{% endblock %}

@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block page_title %}<span data-i18n="logs_title">Canlı Erişim Kayıtları (AAA Olay Günlüğü)</span>{% endblock %}
+{% block content %}
+<div class="card mb-4">
+  <div class="card-header bg-transparent border-0 d-flex flex-wrap align-items-center justify-content-between gap-3 p-3">
+    <div class="d-flex align-items-center gap-2">
+      <span class="badge bg-success-subtle text-success d-flex align-items-center gap-1 font-mono">
+        <span class="badge-status-dot"></span> <span data-i18n="live">CANLI</span>
+      </span>
+      <span class="small text-muted" style="font-size: 0.75rem;" data-i18n="sse_active">SSE akışı aktif</span>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <input type="search" id="logSearchInput" name="search_logs_query" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" class="form-control form-control-sm" placeholder="Numara, IP, sebep ara..." data-i18n-placeholder="logs_search_ph" style="width: 220px;" oninput="filterLogs()">
+      
+      <div class="d-flex align-items-center gap-1 small text-muted">
+        <span data-i18n="logs_filter_result">Sonuç:</span>
+        <select id="logFilterResult" class="form-select form-select-sm" style="width: 110px;" onchange="filterLogs()">
+          <option value="all" data-i18n="all">Tümü</option>
+          <option value="ACCEPT" data-i18n="logs_filter_accept">Kabul (ACCEPT)</option>
+          <option value="REJECT" data-i18n="logs_filter_reject">Red (REJECT)</option>
+        </select>
+      </div>
+
+      <div class="d-flex align-items-center gap-1 small text-muted">
+        <span data-i18n="logs_filter_limit">Göster:</span>
+        <select id="logPageSize" class="form-select form-select-sm" style="width: 80px;" onchange="renderLogs()">
+          <option value="25">25</option>
+          <option value="50" selected>50</option>
+          <option value="100">100</option>
+          <option value="all" data-i18n="all">Tümü</option>
+        </select>
+      </div>
+
+      <a href="/api/logs/csv" class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1">
+        <i class="bi bi-download"></i> <span data-i18n="download_csv">Raporu İndir (.CSV)</span>
+      </a>
+
+      <button class="btn btn-sm btn-outline-secondary" onclick="clearLogsTable()" data-i18n="clear_screen">
+        Ekranı Temizle
+      </button>
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 align-middle">
+      <thead>
+        <tr>
+          <th style="min-width: 165px; width: 165px;" data-i18n="logs_th_time">Zaman Damgası</th>
+          <th style="min-width: 210px;" data-i18n="logs_th_station">Terminal / GSM No</th>
+          <th style="min-width: 160px;" data-i18n="logs_th_desc">Açıklama</th>
+          <th style="min-width: 140px;" data-i18n="logs_th_nas">NAS / İstemci IP</th>
+          <th style="min-width: 110px; width: 110px;" data-i18n="logs_th_result">Sonuç</th>
+          <th style="min-width: 150px;" data-i18n="logs_th_assigned_ip">Atanan IP</th>
+          <th data-i18n="logs_th_reason">Durum / Red Sebebi</th>
+        </tr>
+      </thead>
+      <tbody id="logsTableBody">
+        <tr>
+          <td colspan="7" class="text-center text-muted py-4 small" data-i18n="logs_waiting">Canlı paket trafiği bekleniyor...</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card-footer bg-transparent border-0 d-flex align-items-center justify-content-between p-3 small text-muted">
+    <div>
+      <span data-i18n="total">Toplam</span>: <b id="logTotalCount" class="text-main font-mono">0</b> <span data-i18n="logs_stat_showing">kayıt listeleniyor</span>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let logsBuffer = [];
+let logInterval = null;
+
+async function fetchLogs() {
+  try {
+    const res = await fetch('/api/logs?limit=500');
+    if (res.ok) {
+      logsBuffer = await res.json();
+      renderLogs();
+    }
+  } catch(e){}
+}
+
+function renderLogs() {
+  const q = (document.getElementById('logSearchInput').value || '').toLowerCase();
+  const resFilter = document.getElementById('logFilterResult').value;
+  const ps = document.getElementById('logPageSize').value;
+
+  const filtered = logsBuffer.filter(l => {
+    const matchQ = (l.calling_station_id || '').toLowerCase().includes(q) ||
+                   (l.description || '').toLowerCase().includes(q) ||
+                   (l.nas_ip || '').toLowerCase().includes(q) ||
+                   (l.assigned_ip || '').toLowerCase().includes(q) ||
+                   (l.rejection_reason || '').toLowerCase().includes(q);
+    const matchRes = resFilter === 'all' ? true : l.result === resFilter;
+    return matchQ && matchRes;
+  });
+
+  document.getElementById('logTotalCount').textContent = filtered.length;
+  const tbody = document.getElementById('logsTableBody');
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4 small" data-i18n="logs_waiting">${window.i18n.t('logs_waiting')}</td></tr>`;
+    return;
+  }
+  const slice = ps === 'all' ? filtered : filtered.slice(0, parseInt(ps));
+  tbody.innerHTML = slice.map(l => `
+    <tr>
+      <td class="font-mono small text-muted text-nowrap">${l.timestamp ? l.timestamp.replace('T', ' ').split('.')[0] : '-'}</td>
+      <td class="font-mono fw-bold" style="white-space: nowrap !important;"><span class="d-inline-flex align-items-center" style="white-space: nowrap;"><i class="bi bi-phone text-muted me-2 flex-shrink-0"></i><span>${l.calling_station_id || '-'}</span></span></td>
+      <td class="small ${l.description ? 'text-main fw-medium' : 'text-muted'}">${l.description || '-'}</td>
+      <td class="font-mono small text-muted text-nowrap">${l.nas_ip || '-'}</td>
+      <td class="text-nowrap">
+        <span class="badge bg-${l.result === 'ACCEPT' ? 'success' : 'danger'}-subtle text-${l.result === 'ACCEPT' ? 'success' : 'danger'} font-mono">
+          ${l.result}
+        </span>
+      </td>
+      <td class="font-mono text-primary text-nowrap">${l.assigned_ip || '-'}</td>
+      <td class="small text-muted">${l.rejection_reason || 'OK'}</td>
+    </tr>
+  `).join('');
+}
+
+function filterLogs() { renderLogs(); }
+function clearLogsTable() {
+  logsBuffer = [];
+  renderLogs();
+}
+
+fetchLogs();
+logInterval = setInterval(fetchLogs, 2500);
+window.addEventListener('beforeunload', () => { if (logInterval) clearInterval(logInterval); });
+window.addEventListener('languageChanged', () => renderLogs());
+</script>
+{% endblock %}

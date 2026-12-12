@@ -1,0 +1,491 @@
+{% extends "base.html" %}
+{% block page_title %}<span data-i18n="settings_title">Sistem & RADIUS Servis Ayarları</span>{% endblock %}
+{% block content %}
+<div id="settingsAlert" class="alert d-none py-2 px-3 small mb-3 align-items-center justify-content-between" role="alert">
+  <div class="d-flex align-items-center gap-2">
+    <i id="settingsAlertIcon" class="bi bi-info-circle-fill"></i>
+    <span id="settingsAlertText"></span>
+  </div>
+  <button type="button" class="btn-close btn-close-white small" onclick="dismissSettingsAlert()"></button>
+</div>
+
+<div class="card p-3 mb-4 shadow-sm border-0">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <div class="rounded-circle p-2 d-flex align-items-center justify-content-center" style="background: rgba(13, 110, 253, 0.1); width: 44px; height: 44px;">
+        <i class="bi bi-cpu fs-4 text-primary"></i>
+      </div>
+      <div>
+        <div class="d-flex align-items-center gap-2">
+          <div class="fw-semibold small" data-i18n="service_card_title">RADIUS UDP Servis Kontrolü</div>
+          <span id="serviceStatusBadge">
+            {% if config and config.is_service_running %}
+              <span class="badge bg-success-subtle text-success border border-success-subtle font-mono">
+                <i class="bi bi-check-circle-fill me-1"></i><span data-i18n="service_status_running">ÇALIŞIYOR (UDP 1812 / 1813)</span>
+              </span>
+            {% else %}
+              <span class="badge bg-danger-subtle text-danger border border-danger-subtle font-mono">
+                <i class="bi bi-stop-circle-fill me-1"></i><span data-i18n="service_status_stopped">DURDURULDU</span>
+              </span>
+            {% endif %}
+          </span>
+        </div>
+        <div class="text-muted small" style="font-size: 0.75rem;" data-i18n="service_card_desc">
+          RADIUS UDP soket dinleyicisini web paneli üzerinden anında durdurabilir, başlatabilir veya yeniden başlatabilirsiniz.
+        </div>
+      </div>
+    </div>
+    
+    <div class="d-flex align-items-center gap-2">
+      <button class="btn btn-sm btn-success fw-semibold d-flex align-items-center gap-1 shadow-sm px-3" id="btnServiceStart" onclick="controlService('start')"
+        {% if config and config.is_service_running %}disabled style="opacity:0.4;cursor:not-allowed;" title="Servis zaten çalışıyor"{% endif %}>
+        <i class="bi bi-play-fill fs-6"></i> <span data-i18n="service_btn_start">Başlat</span>
+      </button>
+      <button class="btn btn-sm btn-warning text-dark fw-semibold d-flex align-items-center gap-1 shadow-sm px-3" id="btnServiceRestart" onclick="controlService('restart')"
+        {% if not config or not config.is_service_running %}disabled style="opacity:0.4;cursor:not-allowed;" title="Servis durdurulmuş durumda"{% endif %}>
+        <i class="bi bi-arrow-clockwise fs-6"></i> <span data-i18n="service_btn_restart">Yeniden Başlat</span>
+      </button>
+      <button class="btn btn-sm btn-outline-danger fw-semibold d-flex align-items-center gap-1 shadow-sm px-3" id="btnServiceStop" onclick="controlService('stop')"
+        {% if not config or not config.is_service_running %}disabled style="opacity:0.4;cursor:not-allowed;" title="Servis durdurulmuş durumda"{% endif %}>
+        <i class="bi bi-stop-fill fs-6"></i> <span data-i18n="service_btn_stop">Durdur</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-12 col-xl-6">
+    <div class="card p-3 h-100">
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <i class="bi bi-hdd-rack text-primary"></i>
+        <div class="fw-semibold small" data-i18n="settings_card_service_title">RADIUS Servis Parametreleri</div>
+      </div>
+      <p class="text-muted small mb-3" data-i18n="settings_card_service_desc">RADIUS kimlik doğrulama portu ve shared secret anahtarını yönetin.</p>
+
+      <div class="mb-3">
+        <label class="form-label text-muted small fw-medium" data-i18n="settings_lbl_server_name">Sunucu Adı (Identifier)</label>
+        <input type="text" id="cfgServerName" class="form-control form-control-sm font-mono" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" value="{{ config.server_name if config else 'PYRADIUS-SERVER-01' }}">
+      </div>
+
+      <div class="row g-2 mb-3">
+        <div class="col-6">
+          <label class="form-label text-muted small fw-medium" data-i18n="settings_lbl_auth_port">RADIUS Auth Portu (UDP)</label>
+          <input type="number" id="cfgAuthPort" class="form-control form-control-sm font-mono" autocomplete="off" value="{{ config.auth_port if config else 1812 }}">
+          <div class="form-text text-muted" style="font-size: 0.72rem;" data-i18n="settings_hint_auth_port">RFC 2865: 1812</div>
+        </div>
+        <div class="col-6">
+          <label class="form-label text-muted small fw-medium" data-i18n="settings_lbl_acct_port">RADIUS Acct Portu (UDP)</label>
+          <input type="number" id="cfgAcctPort" class="form-control form-control-sm font-mono" autocomplete="off" value="{{ config.acct_port if config else 1813 }}">
+          <div class="form-text text-muted" style="font-size: 0.72rem;" data-i18n="settings_hint_acct_port">RFC 2866: 1813</div>
+        </div>
+      </div>
+
+      <div class="row g-2 mb-3">
+        <div class="col-6">
+          <label class="form-label text-muted small fw-medium" data-i18n="settings_lbl_web_port">Web Yönetim Portu (HTTP)</label>
+          <input type="number" id="cfgWebPort" class="form-control form-control-sm font-mono" autocomplete="off" value="{{ config.web_port if config else 5000 }}">
+        </div>
+        <div class="col-6">
+          <label class="form-label text-muted small fw-medium" data-i18n="settings_lbl_listen_ip">Dinleme IP Adresi</label>
+          <input type="text" id="cfgListenIp" class="form-control form-control-sm font-mono" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" value="{{ config.listen_ip if config else '0.0.0.0' }}">
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label text-muted small fw-medium" data-i18n="settings_lbl_secret">RADIUS Shared Secret (Gizli Anahtar)</label>
+        <div class="input-group input-group-sm">
+          <input type="password" id="cfgSecret" class="form-control form-control-sm font-mono" placeholder="Örnek: SecretKey2026!" data-i18n-placeholder="settings_ph_secret" value="••••••••" autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false">
+          <button class="btn btn-outline-secondary" type="button" onclick="toggleSecretVisibility()"><i class="bi bi-eye" id="secretEyeIcon"></i></button>
+        </div>
+        <div class="form-text text-muted" style="font-size: 0.72rem;" data-i18n="settings_hint_secret">NAS cihazları ile sunucu arasındaki ortak anahtar.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-xl-6">
+    <div class="card p-3 h-100 d-flex flex-column">
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <i class="bi bi-diagram-2 text-primary"></i>
+        <div class="fw-semibold small" data-i18n="settings_card_network_title">Ağ & IP Havuz Yapılandırması</div>
+      </div>
+      <p class="text-muted small mb-3" data-i18n="settings_card_network_desc">Temel IPv4 subnet havuzu yapılandırması.</p>
+
+      <div class="mb-3">
+        <label class="form-label text-muted small fw-medium" data-i18n="settings_lbl_primary_subnet">Birincil Subnet Havuzu</label>
+        <div class="input-group input-group-sm">
+          <select id="cfgPrimarySubnet" class="form-select form-select-sm font-mono">
+            {% if config and config.pools %}
+              {% for p in config.pools %}
+                <option value="{{ p.subnet }}" {% if p.subnet == config.primary_subnet %}selected{% endif %}>
+                  {{ p.subnet }} (Toplam: {{ p.total_ips }} IP | Boş: {{ p.available_ips }})
+                </option>
+              {% endfor %}
+            {% else %}
+              <option value="{{ config.primary_subnet if config else '10.0.0.0/24' }}" selected>{{ config.primary_subnet if config else '10.0.0.0/24' }}</option>
+            {% endif %}
+          </select>
+          <a href="/pools" class="btn btn-outline-secondary d-flex align-items-center gap-1" title="Tüm Havuzları Yönet" data-i18n-title="settings_btn_manage_pools_title">
+            <i class="bi bi-diagram-3"></i> <span class="d-none d-sm-inline" data-i18n="settings_btn_manage_pools">Havuz Yönetimi</span>
+          </a>
+        </div>
+        <div class="form-text text-muted" style="font-size: 0.72rem;" data-i18n="settings_hint_primary_subnet">Yeni havuzlar eklemek için soldaki 'IP Havuz Yönetimi' sayfasını kullanın.</div>
+      </div>
+
+      <hr style="border-color: var(--border-color);">
+
+      <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-database-gear text-primary"></i>
+          <div class="fw-semibold small" data-i18n="settings_card_db_title">Veritabanı Bakımı & Otomatik Yedekleme</div>
+        </div>
+        <span class="badge bg-success-subtle text-success border border-success-subtle font-mono small" id="backupScheduleBadge" style="font-size: 0.7rem;">
+          <i class="bi bi-clock-history me-1"></i><span data-i18n="backup_badge_prefix">Her</span> <span id="currentIntervalBadge">{{ config.backup_interval if config else 6 }}</span> <span data-i18n="backup_badge_suffix">Saatte Bir Otomatik</span>
+        </span>
+      </div>
+      <p class="text-muted small mb-3" data-i18n="settings_card_db_desc">Tüm IP kiraları, yetkili numaralar ve ayarlar canlı SQLite motoruyla kesintisiz yedeklenir.</p>
+
+      <div class="mb-3">
+        <label class="form-label text-muted small fw-medium" data-i18n="settings_lbl_backup_interval">Otomatik Yedekleme Sıklığı</label>
+        <select id="cfgBackupInterval" class="form-select form-select-sm font-mono" onchange="onBackupIntervalChanged()">
+          <option value="1" {% if config and config.backup_interval == 1 %}selected{% endif %} data-i18n="backup_opt_1h">Her 1 Saatte Bir</option>
+          <option value="3" {% if config and config.backup_interval == 3 %}selected{% endif %} data-i18n="backup_opt_3h">Her 3 Saatte Bir</option>
+          <option value="6" {% if not config or not config.backup_interval or config.backup_interval == 6 %}selected{% endif %} data-i18n="backup_opt_6h">Her 6 Saatte Bir (Önerilen)</option>
+          <option value="12" {% if config and config.backup_interval == 12 %}selected{% endif %} data-i18n="backup_opt_12h">Her 12 Saatte Bir</option>
+          <option value="24" {% if config and config.backup_interval == 24 %}selected{% endif %} data-i18n="backup_opt_24h">Her 24 Saatte Bir (Günlük)</option>
+        </select>
+      </div>
+
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <button class="btn btn-sm btn-outline-success d-flex align-items-center gap-1" id="btnManualBackup" onclick="createManualBackup()">
+          <i class="bi bi-plus-circle"></i> <span data-i18n="settings_btn_backup_now">Şimdi Canlı Yedek Al</span>
+        </button>
+        <a href="/api/backup/download" class="btn btn-sm btn-outline-primary d-flex align-items-center gap-1">
+          <i class="bi bi-download"></i> <span data-i18n="settings_btn_backup">Canlı Yedeği İndir (.db)</span>
+        </a>
+        <button class="btn btn-sm btn-outline-danger d-flex align-items-center gap-1" onclick="clearAllLogs()">
+          <i class="bi bi-trash"></i> <span data-i18n="settings_btn_clear_logs">Erişim Loglarını Temizle</span>
+        </button>
+      </div>
+
+      <div class="border-top pt-2 mt-auto" style="border-color: var(--border-color) !important;">
+        <div class="d-flex align-items-center justify-content-between mb-1">
+          <div class="text-muted small fw-medium" style="font-size: 0.75rem;" data-i18n="settings_lbl_recent_backups">Sunucudaki Son Otomatik / Canlı Yedekler:</div>
+          <span class="text-muted small" style="font-size: 0.7rem;" id="backupCountText">{{ config.backup_count if config else 0 }} <span data-i18n="backup_unit">yedek</span></span>
+        </div>
+        <div id="recentBackupsContainer" style="max-height: 120px; overflow-y: auto;">
+          {% if config and config.backups %}
+            {% for b in config.backups[:5] %}
+            <div class="d-flex align-items-center justify-content-between py-1 border-bottom" style="border-color: var(--border-color) !important; font-size: 0.72rem;">
+              <span class="font-mono text-primary"><i class="bi bi-file-earmark-binary me-1"></i>{{ b.filename }}</span>
+              <span class="text-muted font-mono">{{ b.size_kb }} KB &bull; {{ b.created_at }}</span>
+            </div>
+            {% endfor %}
+          {% else %}
+            <div class="text-muted py-2 text-center small" style="font-size: 0.75rem;" data-i18n="settings_no_backups">Henüz otomatik yedek alınmadı.</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="d-flex justify-content-end">
+  <button id="btnSaveSettings" class="btn btn-sm btn-primary px-4 fw-semibold d-flex align-items-center gap-1" onclick="saveSettings()">
+    <i class="bi bi-check2-circle"></i> <span data-i18n="settings_btn_save">Ayarları Kaydet ve Uygula</span>
+  </button>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let secretVisible = false;
+let alertTimer = null;
+
+function showSettingsAlert(message, type = 'success') {
+  const alertBox = document.getElementById('settingsAlert');
+  const alertText = document.getElementById('settingsAlertText');
+  const alertIcon = document.getElementById('settingsAlertIcon');
+  if (!alertBox || !alertText) return;
+
+  alertBox.className = `alert alert-${type} py-2 px-3 small mb-3 d-flex align-items-center justify-content-between`;
+  alertText.innerHTML = message;
+  
+  if (type === 'success') {
+    alertIcon.className = 'bi bi-check-circle-fill text-success';
+  } else {
+    alertIcon.className = 'bi bi-exclamation-triangle-fill text-danger';
+  }
+
+  if (alertTimer) clearTimeout(alertTimer);
+  alertTimer = setTimeout(() => { dismissSettingsAlert(); }, 6000);
+}
+
+function dismissSettingsAlert() {
+  const alertBox = document.getElementById('settingsAlert');
+  if (alertBox) alertBox.classList.add('d-none');
+}
+
+function toggleSecretVisibility() {
+  const inp = document.getElementById('cfgSecret');
+  const icon = document.getElementById('secretEyeIcon');
+  secretVisible = !secretVisible;
+  inp.type = secretVisible ? 'text' : 'password';
+  icon.className = secretVisible ? 'bi bi-eye-slash' : 'bi bi-eye';
+}
+
+async function saveSettings() {
+  const isEn = (window.i18n && window.i18n.currentLang === 'en');
+  const btn = document.getElementById('btnSaveSettings');
+  const originalHtml = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> ' + (isEn ? 'Saving...' : 'Kaydediliyor...');
+
+  const payload = {
+    server_name: document.getElementById('cfgServerName').value.trim(),
+    auth_port: parseInt(document.getElementById('cfgAuthPort').value) || 1812,
+    acct_port: parseInt(document.getElementById('cfgAcctPort').value) || 1813,
+    web_port: parseInt(document.getElementById('cfgWebPort').value) || 5000,
+    listen_ip: document.getElementById('cfgListenIp').value.trim() || '0.0.0.0',
+    primary_subnet: document.getElementById('cfgPrimarySubnet').value.trim(),
+    backup_interval: parseInt(document.getElementById('cfgBackupInterval').value) || 6
+  };
+  const secretVal = document.getElementById('cfgSecret').value;
+  if (secretVal && secretVal !== '••••••••') {
+    payload.secret = secretVal;
+  }
+  try {
+    const res = await fetch('/api/settings', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (data.ok) {
+      showSettingsAlert(isEn ? 'Settings were successfully saved and applied.' : (data.message || 'Ayarlar başarıyla kaydedildi ve uygulandı.'), 'success');
+      const curBadge = document.getElementById('currentIntervalBadge');
+      if (curBadge) curBadge.textContent = payload.backup_interval;
+    } else {
+      showSettingsAlert(isEn ? (data.message || 'Failed to save settings.') : (data.message || 'Kaydetme sırasında bir hata oluştu.'), 'danger');
+    }
+  } catch(e) {
+    showSettingsAlert((isEn ? 'Connection error: ' : 'Bağlantı hatası: ') + e.message, 'danger');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = originalHtml;
+  }
+}
+
+function onBackupIntervalChanged() {
+  const v = document.getElementById('cfgBackupInterval').value;
+  const badge = document.getElementById('currentIntervalBadge');
+  if (badge) badge.textContent = v;
+}
+
+function updateServiceUi(isRunning) {
+  const isEn = (window.i18n && window.i18n.currentLang === 'en');
+  const badgeEl = document.getElementById('serviceStatusBadge');
+  const btnStart = document.getElementById('btnServiceStart');
+  const btnRestart = document.getElementById('btnServiceRestart');
+  const btnStop = document.getElementById('btnServiceStop');
+
+  if (badgeEl) {
+    if (isRunning) {
+      badgeEl.innerHTML = `<span class="badge bg-success-subtle text-success border border-success-subtle font-mono"><i class="bi bi-check-circle-fill me-1"></i>${isEn ? 'RUNNING (UDP 1812 / 1813)' : 'ÇALIŞIYOR (UDP 1812 / 1813)'}</span>`;
+    } else {
+      badgeEl.innerHTML = `<span class="badge bg-danger-subtle text-danger border border-danger-subtle font-mono"><i class="bi bi-stop-circle-fill me-1"></i>${isEn ? 'STOPPED' : 'DURDURULDU'}</span>`;
+    }
+  }
+
+  if (btnStart) {
+    btnStart.disabled = isRunning;
+    btnStart.style.opacity = isRunning ? '0.4' : '1';
+    btnStart.style.cursor = isRunning ? 'not-allowed' : 'pointer';
+  }
+  if (btnRestart) {
+    btnRestart.disabled = !isRunning;
+    btnRestart.style.opacity = !isRunning ? '0.4' : '1';
+    btnRestart.style.cursor = !isRunning ? 'not-allowed' : 'pointer';
+  }
+  if (btnStop) {
+    btnStop.disabled = !isRunning;
+    btnStop.style.opacity = !isRunning ? '0.4' : '1';
+    btnStop.style.cursor = !isRunning ? 'not-allowed' : 'pointer';
+  }
+}
+
+async function fetchServiceStatus() {
+  try {
+    const res = await fetch('/api/service/status');
+    const data = await res.json();
+    if (data.ok) {
+      updateServiceUi(data.running);
+    }
+  } catch(e) {
+    console.error('Servis durumu alınamadı:', e);
+  }
+}
+
+async function controlService(action) {
+  const isEn = (window.i18n && window.i18n.currentLang === 'en');
+  if (action === 'stop') {
+    const msg = isEn 
+      ? 'Are you sure you want to <strong>STOP</strong> the RADIUS UDP service? Connected APN devices will not be able to authenticate or obtain new IP leases.' 
+      : 'RADIUS UDP soket dinleyicisini <strong>DURDURMAK</strong> istediğinize emin misiniz? APN cihazları kimlik doğrulayamaz veya yeni IP alamaz.';
+    const title = isEn ? 'Stop RADIUS Service' : 'RADIUS Servisini Durdur';
+    const okText = isEn ? 'Yes, Stop' : 'Evet, Durdur';
+    const cancelText = isEn ? 'Cancel' : 'İptal';
+    const confirmed = window.showConfirm ? await window.showConfirm(msg, title, okText, cancelText) : confirm(msg);
+    if (!confirmed) return;
+  } else if (action === 'restart') {
+    const msg = isEn
+      ? 'Do you want to <strong>RESTART</strong> the RADIUS UDP service? Listeners will reload in under a second.'
+      : 'RADIUS UDP servisini <strong>YENİDEN BAŞLATMAK</strong> istediğinize emin misiniz? Soketler 1 saniyeden kısa sürede yeniden yüklenecektir.';
+    const title = isEn ? 'Restart RADIUS Service' : 'Servisi Yeniden Başlat';
+    const okText = isEn ? 'Restart' : 'Yeniden Başlat';
+    const cancelText = isEn ? 'Cancel' : 'İptal';
+    const confirmed = window.showConfirm ? await window.showConfirm(msg, title, okText, cancelText) : confirm(msg);
+    if (!confirmed) return;
+  }
+
+  const btnStart = document.getElementById('btnServiceStart');
+  const btnRestart = document.getElementById('btnServiceRestart');
+  const btnStop = document.getElementById('btnServiceStop');
+  if (btnStart) btnStart.disabled = true;
+  if (btnRestart) btnRestart.disabled = true;
+  if (btnStop) btnStop.disabled = true;
+
+  try {
+    const res = await fetch(`/api/service/${action}`, { method: 'POST' });
+    const data = await res.json();
+    if (data.ok) {
+      const succMsg = isEn ? (data.message_en || 'Service operation completed successfully.') : data.message;
+      showSettingsAlert(succMsg, 'success');
+      updateServiceUi(action === 'start' || action === 'restart');
+    } else {
+      showSettingsAlert(data.message || (isEn ? 'Operation failed.' : 'İşlem başarısız.'), 'danger');
+      fetchServiceStatus();
+    }
+  } catch(e) {
+    showSettingsAlert((isEn ? 'Error: ' : 'Hata: ') + e.message, 'danger');
+    fetchServiceStatus();
+  }
+}
+
+async function createManualBackup() {
+  const isEn = (window.i18n && window.i18n.currentLang === 'en');
+  const btn = document.getElementById('btnManualBackup');
+  const origHtml = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> ' + (isEn ? 'Backing up...' : 'Yedekleniyor...');
+  try {
+    const res = await fetch('/api/backup/create', { method: 'POST' });
+    const data = await res.json();
+    if (data.ok) {
+      const succMsg = isEn 
+        ? `Database backup created successfully: ${data.filename} (${data.size_kb} KB)` 
+        : `Veritabanı yedeği başarıyla alındı: ${data.filename} (${data.size_kb} KB)`;
+      showSettingsAlert(succMsg, 'success');
+      loadBackupList();
+    } else {
+      showSettingsAlert(data.message || (isEn ? 'Backup creation failed.' : 'Yedekleme oluşturulamadı.'), 'danger');
+    }
+  } catch(e) {
+    showSettingsAlert((isEn ? 'Error: ' : 'Hata: ') + e.message, 'danger');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = origHtml;
+  }
+}
+
+async function loadBackupList() {
+  const isEn = (window.i18n && window.i18n.currentLang === 'en');
+  const container = document.getElementById('recentBackupsContainer');
+  const countBadge = document.getElementById('backupCountText');
+  if (!container) return;
+
+  try {
+    const res = await fetch('/api/backup/list');
+    const data = await res.json();
+    if (data.ok && Array.isArray(data.backups)) {
+      if (countBadge) {
+        countBadge.innerHTML = `${data.count} <span data-i18n="backup_unit">${isEn ? 'backups' : 'yedek'}</span>`;
+      }
+      if (data.backups.length === 0) {
+        container.innerHTML = `<div class="text-muted py-2 text-center small" style="font-size: 0.75rem;">${isEn ? 'No automated backups created yet.' : 'Henüz otomatik yedek alınmadı.'}</div>`;
+        return;
+      }
+      container.innerHTML = data.backups.slice(0, 5).map(b => `
+        <div class="d-flex align-items-center justify-content-between py-1 border-bottom" style="border-color: var(--border-color) !important; font-size: 0.72rem;">
+          <span class="font-mono text-primary"><i class="bi bi-file-earmark-binary me-1"></i>${b.filename}</span>
+          <span class="text-muted font-mono">${b.size_kb} KB &bull; ${b.created_at}</span>
+        </div>
+      `).join('');
+    }
+  } catch(e) {
+    console.error('Yedek listesi güncellenemedi:', e);
+  }
+}
+
+function updatePoolDropdownLanguage() {
+  const isEn = (window.i18n && window.i18n.currentLang === 'en');
+  const sel = document.getElementById('cfgPrimarySubnet');
+  if (!sel) return;
+  for (let opt of sel.options) {
+    if (isEn) {
+      opt.text = opt.text.replace('Toplam:', 'Total:').replace('Boş:', 'Free:');
+    } else {
+      opt.text = opt.text.replace('Total:', 'Toplam:').replace('Free:', 'Boş:');
+    }
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  updatePoolDropdownLanguage();
+  fetchServiceStatus();
+});
+window.addEventListener('languageChanged', () => {
+  updatePoolDropdownLanguage();
+  fetchServiceStatus();
+  loadBackupList();
+});
+
+async function clearAllLogs() {
+  const isEn = (window.i18n && window.i18n.currentLang === 'en');
+  const msg = isEn 
+    ? 'Are you sure you want to permanently purge all access and AAA records from the database?' 
+    : 'Tüm erişim ve AAA loglarını veritabanından kalıcı olarak temizlemek istediğinize emin misiniz?';
+  const title = isEn ? 'Purge Access Logs' : 'Logları Temizle';
+  const okText = isEn ? 'Yes, Purge' : 'Evet, Temizle';
+  const cancelText = isEn ? 'Cancel' : 'İptal';
+
+  const confirmed = window.showConfirm 
+    ? await window.showConfirm(msg, title, okText, cancelText) 
+    : confirm(msg);
+  if (!confirmed) return;
+
+  try {
+    const res = await fetch('/api/logs/clear', { method: 'POST' });
+    if (!res.ok) {
+      const errText = await res.text();
+      let errMsg = isEn ? ('Server error (' + res.status + ')') : ('Sunucu hatası (' + res.status + ')');
+      try {
+        const errJson = JSON.parse(errText);
+        if (errJson.message) errMsg = errJson.message;
+      } catch(_) {}
+      showSettingsAlert(errMsg, 'danger');
+      return;
+    }
+    const data = await res.json();
+    if (data.ok) {
+      const succMsg = isEn ? 'All access logs were purged successfully.' : 'Tüm erişim logları başarıyla temizlendi.';
+      showSettingsAlert(succMsg, 'success');
+    } else {
+      showSettingsAlert(data.message || (isEn ? 'Failed to purge logs.' : 'Loglar temizlenemedi.'), 'danger');
+    }
+  } catch(e) {
+    showSettingsAlert((isEn ? 'Error: ' : 'Hata: ') + e.message, 'danger');
+  }
+}
+</script>
+{% endblock %}
+

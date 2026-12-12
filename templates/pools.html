@@ -1,0 +1,380 @@
+{% extends "base.html" %}
+{% block page_title %}<span data-i18n="pools_title">IP Havuz Yönetimi (Multi-Pool)</span>{% endblock %}
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card p-3">
+      <div class="text-muted small fw-medium" data-i18n="pools_card_total_pools">Toplam Havuz</div>
+      <div class="h3 fw-bold mb-0 font-mono text-primary" id="poolTotalSubnets">0</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card p-3">
+      <div class="text-muted small fw-medium" data-i18n="pools_card_total_cap">Toplam Kapasite</div>
+      <div class="h3 fw-bold mb-0 font-mono" id="poolTotalCapacity">0</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card p-3">
+      <div class="text-muted small fw-medium" data-i18n="pools_card_used_ip">Kiralanmış / Sabit IP</div>
+      <div class="h3 fw-bold mb-0 font-mono text-warning" id="poolTotalUsed">0</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card p-3">
+      <div class="text-muted small fw-medium" data-i18n="pools_card_free_ip">Toplam Boş IP</div>
+      <div class="h3 fw-bold mb-0 font-mono text-success" id="poolTotalFree">0</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-12 col-xl-8">
+    <div class="card h-100">
+      <div class="card-header bg-transparent border-0 p-3">
+        <div class="fw-semibold small" data-i18n="pools_table_title">Tanımlı IP Havuzları</div>
+        <div class="text-muted small" style="font-size: 0.75rem;" data-i18n="pools_table_subtitle">Her havuzun yanındaki "Harita" butonuna tıklayarak görsel IP doluluk haritasını açabilirsiniz.</div>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr>
+              <th data-i18n="pools_th_pool_name">Havuz / CIDR</th>
+              <th data-i18n="pools_th_mask">Ağ Maskesi</th>
+              <th data-i18n="pools_th_total_ip">Toplam IP</th>
+              <th data-i18n="pools_th_used_free">Dolu / Boş</th>
+              <th data-i18n="pools_th_occupancy">Doluluk</th>
+              <th class="text-end" data-i18n="actions">İşlemler</th>
+            </tr>
+          </thead>
+          <tbody id="poolsTableBody">
+            <tr>
+              <td colspan="6" class="text-center text-muted py-4 small" data-i18n="loading">Yükleniyor...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-xl-4">
+    <div class="card p-3 h-100">
+      <div class="fw-semibold small mb-1" data-i18n="pools_add_title">Yeni IP Havuzu Ekle</div>
+      <p class="text-muted small mb-3" data-i18n="pools_add_desc">Sisteme yeni bir IPv4 subnet bloğu ekleyin. Eklenen havuz anında dinamik IP havuzuna dahil edilir.</p>
+      
+      <div class="mb-3">
+        <label class="form-label text-muted small fw-medium" data-i18n="pools_add_lbl">IPv4 CIDR Subnet</label>
+        <input type="text" id="newPoolSubnetInput" class="form-control form-control-sm font-mono" placeholder="Örnek: 192.168.10.0/24" data-i18n-placeholder="pools_add_ph" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true">
+        <div class="form-text text-muted" style="font-size: 0.72rem;" data-i18n="pools_add_examples">Örnekler: 10.0.0.0/24 (254 IP), 172.16.0.0/20 (4094 IP), 192.168.1.0/24</div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label text-muted small" data-i18n="pools_add_templates">Hızlı Şablonlar:</label>
+        <div class="d-flex flex-wrap gap-1">
+          <button class="btn btn-xs btn-outline-secondary font-mono small py-0 px-2" onclick="setSubnetTemplate('10.10.0.0/24')">10.10.0.0/24</button>
+          <button class="btn btn-xs btn-outline-secondary font-mono small py-0 px-2" onclick="setSubnetTemplate('172.16.10.0/24')">172.16.10.0/24</button>
+          <button class="btn btn-xs btn-outline-secondary font-mono small py-0 px-2" onclick="setSubnetTemplate('192.168.200.0/24')">192.168.200.0/24</button>
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-sm w-100 py-2 fw-semibold mt-auto" onclick="submitAddPool()">
+        <i class="bi bi-plus-circle me-1"></i> <span data-i18n="pools_btn_add_pool">Havuzu Sisteme Ekle</span>
+      </button>
+
+      <div class="alert alert-info py-2 px-3 small mt-3 mb-0" style="font-size: 0.75rem;">
+        <div class="fw-bold mb-1" data-i18n="pools_admin_note_title">IP Havuz Yönetimi (Admin)</div>
+        <div data-i18n="pools_admin_note_desc">Yeni IP havuzu ekleme ve silme yetkisi yalnızca 'admin' rolüne aittir. Aktif kirası bulunan havuzlar silinmeden önce kiraların sonlandırılması gerekir.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="poolMapModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-xl">
+    <div class="modal-content shadow-lg">
+      <div class="modal-header border-bottom py-3">
+        <div class="d-flex align-items-center gap-2">
+          <div class="p-2 rounded bg-primary-subtle text-primary"><i class="bi bi-grid-3x3"></i></div>
+          <div>
+            <h5 class="modal-title font-mono small fw-bold mb-0">
+              <span data-i18n="pools_map_title">Görsel IP Haritası</span>: <span id="poolMapSubnetName" class="text-primary"></span>
+            </h5>
+            <div id="poolMapSummary" class="text-muted small font-mono" style="font-size: 0.75rem;"></div>
+          </div>
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-3">
+        <div class="row g-3">
+          <div class="col-12 col-lg-8">
+            <div class="d-flex align-items-center justify-content-between mb-2 small text-muted">
+              <div class="d-flex align-items-center gap-3">
+                <div class="d-flex align-items-center gap-1">
+                  <span style="width: 12px; height: 12px; background-color: var(--success); border-radius: 2px; display: inline-block;"></span>
+                  <span data-i18n="pools_map_legend_free">Boş IP</span>
+                </div>
+                <div class="d-flex align-items-center gap-1">
+                  <span style="width: 12px; height: 12px; background-color: var(--danger); border-radius: 2px; display: inline-block;"></span>
+                  <span data-i18n="pools_map_legend_used">Kiralanmış / Dolu IP</span>
+                </div>
+              </div>
+              <div class="text-muted small" style="font-size: 0.72rem;" data-i18n="pools_map_inspect_hint">
+                Kutucukların üzerine gelerek veya tıklayarak sağ panelde detayları inceleyin.
+              </div>
+            </div>
+            
+            <div id="poolGridContainer" class="d-flex flex-wrap gap-1 p-2 rounded border" style="background-color: var(--bg-body); max-height: 480px; overflow-y: auto;"></div>
+          </div>
+
+          <div class="col-12 col-lg-4">
+            <div class="card h-100 p-3" style="background-color: var(--bg-body); border-color: var(--border-color);">
+              <div class="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
+                <i class="bi bi-info-circle-fill text-primary"></i>
+                <div class="fw-bold small" data-i18n="pools_map_inspect_title">IP Detay & Tahsis Bilgisi</div>
+              </div>
+
+              <div class="p-3 rounded border h-100 d-flex flex-column justify-content-between" style="background-color: var(--bg-card);">
+                <div>
+                  <div class="text-muted small fw-medium mb-1" data-i18n="pools_map_selected_ip">Seçilen IP Adresi</div>
+                  <div class="h3 font-mono fw-bold text-primary mb-3" id="panelIpAddress">-</div>
+
+                  <div class="mb-3">
+                    <span class="text-muted small" data-i18n="pools_map_status">Durum:</span>
+                    <span id="panelIpStatus" class="badge bg-secondary-subtle text-muted font-mono ms-1">-</span>
+                  </div>
+
+                  <div class="mb-3">
+                    <div class="text-muted small" data-i18n="pools_map_owner">Atanan Hat / Terminal (GSM No):</div>
+                    <div class="font-mono fw-bold text-main fs-6 mt-1" id="panelIpOwner">-</div>
+                  </div>
+
+                  <div class="mb-3">
+                    <div class="text-muted small" data-i18n="pools_map_desc">Cihaz Açıklaması:</div>
+                    <div class="small text-muted font-mono" id="panelIpDesc">-</div>
+                  </div>
+
+                  <div class="mb-2">
+                    <span class="text-muted small" data-i18n="pools_map_type">Kira Türü:</span>
+                    <span class="badge bg-primary-subtle text-primary font-mono ms-1" id="panelIpType">-</span>
+                  </div>
+                </div>
+
+                <div class="p-2 rounded mt-3 text-muted small" style="background-color: var(--bg-body); font-size: 0.75rem; border: 1px dashed var(--border-color);">
+                  <i class="bi bi-mouse me-1 text-primary"></i> <span data-i18n="pools_map_inspect_hint">Kutucukların üzerine gelerek veya tıklayarak sağ panelde detayları inceleyin.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentPools = [];
+let currentPoolData = [];
+
+async function fetchPools() {
+  try {
+    const res = await fetch('/api/pools');
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    currentPools = await res.json();
+    renderPools();
+  } catch(e){
+    console.error('fetchPools error:', e);
+  }
+}
+
+function renderPools() {
+  let totSubnets = currentPools.length;
+  let totCap = 0;
+  let totUsed = 0;
+  currentPools.forEach(p => {
+    totCap += (p.total_ips || 0);
+    totUsed += (p.used_ips || 0);
+  });
+  let totFree = Math.max(0, totCap - totUsed);
+  document.getElementById('poolTotalSubnets').textContent = totSubnets;
+  document.getElementById('poolTotalCapacity').textContent = totCap;
+  document.getElementById('poolTotalUsed').textContent = totUsed;
+  document.getElementById('poolTotalFree').textContent = totFree;
+
+  const tbody = document.getElementById('poolsTableBody');
+  if (currentPools.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4 small" data-i18n="loading">${window.i18n.t('loading')}</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = currentPools.map(p => {
+    const freeCount = p.available_ips !== undefined ? p.available_ips : (p.free_ips !== undefined ? p.free_ips : (p.total_ips - p.used_ips));
+    const pct = p.total_ips > 0 ? Math.round((p.used_ips / p.total_ips) * 100) : 0;
+    return `
+      <tr>
+        <td class="font-mono fw-bold text-primary">${p.subnet}</td>
+        <td class="font-mono text-muted small">${p.netmask || '255.255.255.0'}</td>
+        <td class="font-mono">${p.total_ips}</td>
+        <td class="font-mono small"><b class="text-warning">${p.used_ips}</b> / <b class="text-success">${freeCount}</b></td>
+        <td style="width: 130px;">
+          <div class="d-flex align-items-center gap-2">
+            <div class="progress flex-grow-1" style="height: 6px; background-color: var(--bg-body);">
+              <div class="progress-bar bg-primary" style="width: ${pct}%"></div>
+            </div>
+            <span class="small font-mono text-muted">${pct}%</span>
+          </div>
+        </td>
+        <td class="text-end">
+          <button class="btn btn-sm btn-outline-info py-0 px-2 me-1" onclick="openPoolMap('${p.subnet}')">
+            <i class="bi bi-grid-3x3"></i> ${window.i18n.t('pools_btn_map')}
+          </button>
+          <button class="btn btn-sm btn-outline-danger py-0 px-2" onclick="deletePool('${p.subnet}')">
+            <i class="bi bi-trash"></i>
+          </button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function setSubnetTemplate(subnet) {
+  document.getElementById('newPoolSubnetInput').value = subnet;
+}
+
+async function submitAddPool() {
+  const subnet = document.getElementById('newPoolSubnetInput').value.trim();
+  if (!subnet) return;
+  try {
+    const res = await fetch('/api/pools', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ subnet })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      document.getElementById('newPoolSubnetInput').value = '';
+      fetchPools();
+    } else {
+      alert(data.message || window.i18n.t('error'));
+    }
+  } catch(e){ alert(e.message); }
+}
+
+async function deletePool(subnet) {
+  const confirmed = await showConfirm(window.i18n ? window.i18n.t('confirm_action') : `'${subnet}' IP havuzunu silmek istediğinize emin misiniz?`);
+  if (!confirmed) return;
+  try {
+    const res = await fetch(`/api/pools/${encodeURIComponent(subnet)}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (data.ok) {
+      window.showToast(`'${subnet}' havuzu başarıyla silindi.`, 'success');
+      fetchPools();
+    } else {
+      window.showToast(data.message || window.i18n.t('error'), 'danger');
+    }
+  } catch(e){
+    window.showToast(e.message, 'danger');
+  }
+}
+
+function updateInspectPanel(item) {
+  if (!item) return;
+  const isUsed = item.status !== 'available' || item.used;
+  document.getElementById('panelIpAddress').textContent = item.ip;
+  
+  const stBadge = document.getElementById('panelIpStatus');
+  if (isUsed) {
+    stBadge.className = 'badge bg-danger-subtle text-danger font-mono ms-1';
+    stBadge.textContent = window.i18n.currentLang === 'en' ? 'Leased / Used' : 'Kiralanmış / Dolu';
+  } else {
+    stBadge.className = 'badge bg-success-subtle text-success font-mono ms-1';
+    stBadge.textContent = window.i18n.currentLang === 'en' ? 'Available / Free' : 'Boş / Kullanılabilir';
+  }
+
+  const ownerEl = document.getElementById('panelIpOwner');
+  if (item.owner) {
+    ownerEl.innerHTML = `<i class="bi bi-phone me-1 text-primary"></i> ${item.owner}`;
+  } else {
+    ownerEl.textContent = isUsed ? (window.i18n.currentLang === 'en' ? 'Active Leased Client' : 'Aktif Kiralanmış İstemci') : window.i18n.t('pools_map_not_assigned');
+  }
+
+  const descEl = document.getElementById('panelIpDesc');
+  descEl.textContent = item.description || '-';
+
+  const typeEl = document.getElementById('panelIpType');
+  if (isUsed) {
+    typeEl.className = 'badge bg-primary-subtle text-primary font-mono ms-1';
+    typeEl.textContent = item.status === 'static' ? (window.i18n.currentLang === 'en' ? 'Static IP' : 'Sabit IP') : (window.i18n.currentLang === 'en' ? 'Dynamic (Pool)' : 'Dinamik (Havuz)');
+  } else {
+    typeEl.className = 'badge bg-secondary-subtle text-muted font-mono ms-1';
+    typeEl.textContent = '-';
+  }
+}
+
+function selectIpBox(ipAddress) {
+  const target = currentPoolData.find(x => x.ip === ipAddress);
+  if (target) {
+    updateInspectPanel(target);
+    // highlight box visually
+    document.querySelectorAll('.ip-grid-box').forEach(el => {
+      el.style.outline = el.getAttribute('data-ip') === ipAddress ? '2px solid var(--primary)' : 'none';
+    });
+  }
+}
+
+async function openPoolMap(subnet) {
+  document.getElementById('poolMapSubnetName').textContent = subnet;
+  const container = document.getElementById('poolGridContainer');
+  const summary = document.getElementById('poolMapSummary');
+  const leasesList = document.getElementById('panelLeasesListContainer');
+  const usedBadge = document.getElementById('panelPoolUsedCountBadge');
+
+  container.innerHTML = `<div class="text-muted small p-3">${window.i18n.t('loading')}</div>`;
+  if (summary) summary.textContent = '';
+  if (leasesList) leasesList.innerHTML = `<div class="text-muted small text-center py-2">${window.i18n.t('loading')}</div>`;
+  
+  // reset panel preview
+  document.getElementById('panelIpAddress').textContent = '-';
+  document.getElementById('panelIpStatus').textContent = '-';
+  document.getElementById('panelIpOwner').textContent = '-';
+  document.getElementById('panelIpDesc').textContent = '-';
+  document.getElementById('panelIpType').textContent = '-';
+
+  new bootstrap.Modal(document.getElementById('poolMapModal')).show();
+
+  try {
+    const res = await fetch(`/api/pools/map?subnet=${encodeURIComponent(subnet)}`);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    currentPoolData = data.grid || data.ips || [];
+    
+    if (currentPoolData.length > 0) {
+      if (summary) {
+        summary.innerHTML = `<span class="text-danger fw-bold">${data.used_count || 0} ${window.i18n.t('pools_card_used_ip')}</span> • <span class="text-success fw-bold">${data.available_count || 0} ${window.i18n.t('pools_card_free_ip')}</span> • <span class="text-muted">${data.total_hosts} Toplam</span>`;
+      }
+      if (usedBadge) usedBadge.textContent = data.used_count || 0;
+
+      // Populate grid
+      container.innerHTML = currentPoolData.map(ip => {
+        const isUsed = ip.status !== 'available' || ip.used;
+        const tip = `${ip.ip} - ${isUsed ? (ip.owner ? ip.owner + ' (' + (ip.description || '') + ')' : 'Dolu/Kiralanmış') : 'Boş IP'}`;
+        return `<div class="ip-grid-box" data-ip="${ip.ip}" title="${tip}" onmouseover="updateInspectPanel(currentPoolData.find(x => x.ip === '${ip.ip}'))" onclick="selectIpBox('${ip.ip}')" style="width: 14px; height: 14px; background-color: ${isUsed ? 'var(--danger)' : 'var(--success)'}; border-radius: 2px; cursor: pointer; transition: transform 0.1s ease;"></div>`;
+      }).join('');
+
+      // Side panel ready
+
+      // Default inspect first IP
+      updateInspectPanel(currentPoolData[0]);
+
+    } else {
+      container.innerHTML = `<div class="text-muted small p-3">IP verisi bulunamadı.</div>`;
+    }
+  } catch(e){
+    container.innerHTML = `<div class="text-danger small p-3">${e.message}</div>`;
+  }
+}
+
+fetchPools();
+window.addEventListener('languageChanged', () => renderPools());
+</script>
+{% endblock %}

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ branding.app_login_title if branding and branding.app_login_title else 'Giriş • Enterprise RADIUS Server' }}</title>
+  {% if branding and branding.app_favicon_url %}
+  <link rel="icon" href="{{ branding.app_favicon_url }}">
+  {% endif %}
+  <link href="/static/vendor/bootstrap/bootstrap.min.css" rel="stylesheet">
+  <link href="/static/vendor/bootstrap-icons/bootstrap-icons.min.css" rel="stylesheet">
+  <style>
+    :root, [data-theme="light"] {
+      --bg-body: #f1f5f9;
+      --bg-card: #ffffff;
+      --border-color: #e2e8f0;
+      --input-border: #cbd5e1;
+      --input-bg: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --card-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.02);
+      --notice-bg: #f8fafc;
+    }
+    [data-theme="dark"] {
+      --bg-body: #0b0f19;
+      --bg-card: #111827;
+      --border-color: #1f293d;
+      --input-border: #1f293d;
+      --input-bg: #0b0f19;
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --card-shadow: 0 20px 30px rgba(0, 0, 0, 0.3);
+      --notice-bg: rgba(59, 130, 246, 0.05);
+    }
+    body {
+      background: var(--bg-body);
+      color: var(--text-main);
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      margin: 0;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+    .login-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      box-shadow: var(--card-shadow);
+      width: 100%;
+      max-width: 440px;
+      padding: 2.25rem;
+      transition: all 0.2s ease;
+    }
+    .form-control {
+      background-color: var(--input-bg);
+      border-color: var(--input-border);
+      color: var(--text-main);
+      border-radius: 10px;
+      font-size: 0.92rem;
+    }
+    .form-control:focus {
+      background-color: var(--input-bg);
+      border-color: var(--primary);
+      color: var(--text-main);
+      box-shadow: 0 0 0 0.25rem rgba(37, 99, 235, 0.15);
+    }
+    .input-group-text {
+      background-color: var(--input-bg);
+      border-color: var(--input-border);
+      color: var(--text-muted);
+    }
+    .theme-toggle-btn {
+      color: var(--text-muted);
+      border: 1px solid var(--border-color);
+      background: transparent;
+      border-radius: 8px;
+      padding: 4px 10px;
+      transition: all 0.15s ease;
+    }
+    .theme-toggle-btn:hover {
+      color: var(--text-main);
+      background-color: var(--border-color);
+    }
+  </style>
+</head>
+<body>
+
+<div class="login-card">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <button class="theme-toggle-btn d-flex align-items-center gap-1 small" onclick="toggleTheme()" title="Aydınlık / Karanlık Tema" data-i18n-title="theme_toggle">
+      <i class="bi bi-moon-stars-fill text-warning" id="themeIcon"></i>
+    </button>
+    <button class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-2 px-2 py-1 font-mono small" onclick="window.i18n.toggle()" title="Dili Değiştir / Switch Language" data-i18n-title="lang_switch">
+      <i class="bi bi-translate text-primary"></i>
+      <span id="currentLangText" class="fw-bold">TR</span>
+    </button>
+  </div>
+
+  <div class="text-center mb-4">
+    {% if branding and branding.app_logo_url %}
+      <img src="{{ branding.app_logo_url }}" alt="Logo" style="height: 52px; max-width: 100%; object-fit: contain;" class="mb-3">
+    {% else %}
+      <div class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary text-white mb-3 shadow-sm" style="width: 52px; height: 52px; font-size: 1.75rem;">
+        <i class="bi {{ branding.app_icon if branding and branding.app_icon else 'bi-shield-shaded' }}"></i>
+      </div>
+    {% endif %}
+    <h4 class="fw-bold mb-1" style="color: var(--text-main);">{{ branding.app_login_title if branding and branding.app_login_title else 'Enterprise RADIUS Server' }}</h4>
+    <p class="small mb-0" style="color: var(--text-muted);" data-i18n="login_subtitle">Güvenli Yönetim Paneli Girişi</p>
+  </div>
+
+  {% if error %}
+    <div class="alert alert-danger py-2 px-3 small rounded-3 mb-4 d-flex align-items-center gap-2">
+      <i class="bi bi-exclamation-triangle-fill flex-shrink-0"></i> 
+      <div>{{ error }}</div>
+    </div>
+  {% endif %}
+
+  {% if timeout_msg %}
+    <div class="alert alert-warning py-2 px-3 small rounded-3 mb-4 d-flex align-items-center gap-2">
+      <i class="bi bi-clock-history flex-shrink-0"></i> 
+      <div>{{ timeout_msg }}</div>
+    </div>
+  {% endif %}
+
+  <form method="POST" action="/login" autocomplete="off">
+    <div class="mb-3">
+      <label class="form-label small fw-medium" style="color: var(--text-muted);" data-i18n="lbl_username">Kullanıcı Adı</label>
+      <div class="input-group">
+        <span class="input-group-text border-end-0"><i class="bi bi-person-fill"></i></span>
+        <input type="text" name="username" class="form-control border-start-0 font-mono" placeholder="Kullanıcı adınızı giriniz" data-i18n-placeholder="ph_username" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" required autofocus>
+      </div>
+    </div>
+
+    <div class="mb-4">
+      <label class="form-label small fw-medium" style="color: var(--text-muted);" data-i18n="lbl_password">Şifre</label>
+      <div class="input-group">
+        <span class="input-group-text border-end-0"><i class="bi bi-lock-fill"></i></span>
+        <input type="password" name="password" class="form-control border-start-0 font-mono" placeholder="••••••••" data-i18n-placeholder="ph_password" autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" required>
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold rounded-3 mb-4 shadow-sm" data-i18n="btn_login">
+      Sisteme Giriş Yap <i class="bi bi-arrow-right ms-1"></i>
+    </button>
+  </form>
+
+  <div class="p-3 rounded-3" style="background-color: var(--notice-bg); border: 1px dashed var(--border-color);">
+    <div class="d-flex align-items-center gap-2 small mb-1" style="color: var(--text-main);">
+      <i class="bi bi-shield-lock-fill text-primary"></i>
+      <span class="fw-semibold" data-i18n="login_ssl_badge">Yetkili Erişim</span>
+    </div>
+    <p class="small mb-0" style="color: var(--text-muted); font-size: 0.75rem; line-height: 1.45;" data-i18n="login_security_notice">
+      Yalnızca yetkili personel erişebilir. Tüm girişler ve işlemler denetim günlüğüne kaydedilir.
+    </p>
+  </div>
+</div>
+
+<script src="/static/js/i18n.js"></script>
+
+<script>
+  function initTheme() {
+    const saved = localStorage.getItem('pyradius_theme') || 'light';
+    document.documentElement.setAttribute('data-theme', saved);
+    updateThemeIcon(saved);
+  }
+  function toggleTheme() {
+    const current = document.documentElement.getAttribute('data-theme') || 'light';
+    const target = current === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', target);
+    localStorage.setItem('pyradius_theme', target);
+    updateThemeIcon(target);
+  }
+  function updateThemeIcon(theme) {
+    const icon = document.getElementById('themeIcon');
+    if (!icon) return;
+    if (theme === 'light') {
+      icon.className = 'bi bi-moon-stars-fill text-warning';
+    } else {
+      icon.className = 'bi bi-sun-fill text-warning';
+    }
+  }
+  initTheme();
+</script>
+</body>
+</html>

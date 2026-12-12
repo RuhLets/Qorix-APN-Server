@@ -1,0 +1,284 @@
+{% extends "base.html" %}
+{% block page_title %}<span data-i18n="integrations_title">Merkezi SIEM & Syslog Entegrasyonu (RFC 3164)</span>{% endblock %}
+{% block content %}
+<div id="integrationsAlert" class="alert d-none py-2 px-3 small mb-3 align-items-center justify-content-between" role="alert">
+  <div class="d-flex align-items-center gap-2">
+    <i id="integrationsAlertIcon" class="bi bi-info-circle-fill"></i>
+    <span id="integrationsAlertText"></span>
+  </div>
+  <button type="button" class="btn-close btn-close-white small" onclick="dismissAlert()"></button>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-12 col-xl-7">
+    <div class="card p-3 h-100">
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <i class="bi bi-broadcast text-primary"></i>
+        <div class="fw-semibold small" data-i18n="integrations_card_title">Syslog & SIEM Aktarım Parametreleri</div>
+      </div>
+      <p class="text-muted small mb-3" data-i18n="integrations_card_desc">UDP / TCP tabanlı RFC 3164 Syslog akışını yapılandırın ve etkinleştirin.</p>
+
+      <div class="p-3 mb-3 rounded border" style="background-color: var(--bg-body); border-color: var(--border-color) !important;">
+        <div class="form-check form-switch d-flex align-items-center gap-2 mb-0">
+          <input class="form-check-input ms-0" type="checkbox" id="syslogEnabled" style="cursor: pointer; width: 2.75em; height: 1.4em;" {% if syslog and syslog.enabled %}checked{% endif %} onchange="onSyslogSwitchChange()">
+          <label class="form-check-label fw-semibold small cursor-pointer ms-2 mb-0" for="syslogEnabled" data-i18n="integrations_lbl_enable">Syslog Aktarımını Etkinleştir</label>
+          <span id="syslogStatusBadge" class="badge ms-auto font-mono {{ 'bg-success-subtle text-success' if syslog and syslog.enabled else 'bg-secondary-subtle text-muted' }}">
+            {{ 'Aktif' if syslog and syslog.enabled else 'Devre Dışı' }}
+          </span>
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label text-muted small fw-medium" data-i18n="integrations_lbl_server">SIEM / Syslog Sunucu IP veya Hostname</label>
+        <input type="text" id="syslogHost" class="form-control form-control-sm font-mono" value="{{ syslog.host if syslog and syslog.host else '127.0.0.1' }}" placeholder="Örn: 192.168.1.100 veya siem.domain.local" data-i18n-placeholder="integrations_ph_server" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true">
+      </div>
+
+      <div class="row g-2 mb-3">
+        <div class="col-6 col-md-4">
+          <label class="form-label text-muted small fw-medium" data-i18n="integrations_lbl_port">Syslog Portu</label>
+          <input type="number" id="syslogPort" class="form-control form-control-sm font-mono" value="{{ syslog.port if syslog and syslog.port else 514 }}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true">
+          <div class="form-text text-muted" style="font-size: 0.72rem;" data-i18n="integrations_hint_port">RFC 3164: 514</div>
+        </div>
+        <div class="col-6 col-md-4">
+          <label class="form-label text-muted small fw-medium" data-i18n="integrations_lbl_protocol">Protokol</label>
+          <select id="syslogProtocol" class="form-select form-select-sm font-mono">
+            <option value="UDP" {% if syslog and syslog.protocol == 'UDP' %}selected{% endif %} data-i18n="integrations_opt_udp">UDP (Standart)</option>
+            <option value="TCP" {% if syslog and syslog.protocol == 'TCP' %}selected{% endif %} data-i18n="integrations_opt_tcp">TCP (Güvenilir)</option>
+          </select>
+        </div>
+        <div class="col-12 col-md-4">
+          <label class="form-label text-muted small fw-medium" data-i18n="integrations_lbl_facility">Syslog Facility</label>
+          <select id="syslogFacility" class="form-select form-select-sm font-mono">
+            <option value="LOCAL0" {% if not syslog or syslog.facility in ('LOCAL0', 16, '16') %}selected{% endif %} data-i18n="integrations_opt_local0">local0 (16 - Varsayılan)</option>
+            <option value="LOCAL1" {% if syslog and syslog.facility in ('LOCAL1', 17, '17') %}selected{% endif %}>local1 (17)</option>
+            <option value="LOCAL2" {% if syslog and syslog.facility in ('LOCAL2', 18, '18') %}selected{% endif %}>local2 (18)</option>
+            <option value="LOCAL3" {% if syslog and syslog.facility in ('LOCAL3', 19, '19') %}selected{% endif %}>local3 (19)</option>
+            <option value="LOCAL4" {% if syslog and syslog.facility in ('LOCAL4', 20, '20') %}selected{% endif %}>local4 (20)</option>
+            <option value="LOCAL5" {% if syslog and syslog.facility in ('LOCAL5', 21, '21') %}selected{% endif %}>local5 (21)</option>
+            <option value="LOCAL6" {% if syslog and syslog.facility in ('LOCAL6', 22, '22') %}selected{% endif %}>local6 (22)</option>
+            <option value="LOCAL7" {% if syslog and syslog.facility in ('LOCAL7', 23, '23') %}selected{% endif %}>local7 (23)</option>
+            <option value="AUTH" {% if syslog and syslog.facility in ('AUTH', 4, '4') %}selected{% endif %}>auth (4 - Security)</option>
+            <option value="DAEMON" {% if syslog and syslog.facility in ('DAEMON', 3, '3') %}selected{% endif %}>daemon (3)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label text-muted small fw-medium" data-i18n="integrations_lbl_min_level">Minimum Log Seviyesi (Severity Filter)</label>
+        <select id="syslogMinLevel" class="form-select form-select-sm">
+          <option value="INFO" data-i18n="integrations_opt_info">Info (Tüm Kabul, Red ve İşlem Kayıtları)</option>
+          <option value="WARNING" data-i18n="integrations_opt_warning">Warning (Sadece Redler ve Uyarılar)</option>
+          <option value="ERROR" data-i18n="integrations_opt_error">Error (Sadece Hata ve Güvenlik İhlalleri)</option>
+        </select>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label text-muted small fw-medium" data-i18n="integrations_lbl_format">Log Mesaj Formatı</label>
+        <select id="syslogFormat" class="form-select form-select-sm font-mono">
+          <option value="rfc3164" data-i18n="integrations_opt_rfc3164">RFC 3164 Standart BSD Syslog</option>
+          <option value="json" data-i18n="integrations_opt_json">Structured JSON Syslog</option>
+          <option value="cef" data-i18n="integrations_opt_cef">CEF</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-xl-5">
+    <div class="card p-3 h-100 d-flex flex-column">
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <i class="bi bi-shield-check text-primary"></i>
+        <div class="fw-semibold small" data-i18n="integrations_card_compliance_title">5651 Sayılı Kanun & SIEM Uyumluluk Bilgisi</div>
+      </div>
+      <p class="text-muted small mb-3" data-i18n="integrations_card_compliance_desc">PyRadius AAA sistemi, kimlik doğrulama isteklerini (Access-Request), onayları (Access-Accept), redleri (Access-Reject), atanan IP ve NAS-IP adreslerini zaman damgalı (timestamped) olarak loglar. Merkezi SIEM aktarımı sayesinde logların manipüle edilemezliği ve değişmezliği garanti altına alınır.</p>
+
+      <div class="alert alert-info py-2 px-3 small mt-auto mb-0" style="font-size: 0.75rem;">
+        <i class="bi bi-info-circle me-1"></i> <span data-i18n="integrations_siem_note">Syslog paketleri merkezi SIEM sunucularında (Splunk, QRadar, Wazuh, Logsign, Graylog) doğrudan ayrıştırılıp indekslenebilir.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="d-flex justify-content-end gap-2">
+  <button id="btnTestSyslog" class="btn btn-sm btn-outline-primary d-flex align-items-center gap-1" onclick="sendTestSyslog()">
+    <i class="bi bi-send"></i> <span data-i18n="integrations_btn_test">Test Paketi Gönder</span>
+  </button>
+  <button id="btnSaveSyslog" class="btn btn-sm btn-primary px-4 fw-semibold d-flex align-items-center gap-1" onclick="saveSyslogSettings()">
+    <i class="bi bi-check2-circle"></i> <span data-i18n="integrations_btn_save">Entegrasyon Ayarlarını Kaydet</span>
+  </button>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let alertTimer = null;
+
+function showAlert(message, type = 'success') {
+  const alertBox = document.getElementById('integrationsAlert');
+  const alertText = document.getElementById('integrationsAlertText');
+  const alertIcon = document.getElementById('integrationsAlertIcon');
+  if (!alertBox || !alertText) return;
+
+  alertBox.className = `alert alert-${type} py-2 px-3 small mb-3 d-flex align-items-center justify-content-between`;
+  alertText.innerHTML = message;
+  
+  if (type === 'success') {
+    alertIcon.className = 'bi bi-check-circle-fill text-success';
+  } else if (type === 'danger' || type === 'error') {
+    alertIcon.className = 'bi bi-exclamation-triangle-fill text-danger';
+  } else {
+    alertIcon.className = 'bi bi-info-circle-fill text-info';
+  }
+
+  if (alertTimer) clearTimeout(alertTimer);
+  alertTimer = setTimeout(() => { dismissAlert(); }, 6000);
+}
+
+function dismissAlert() {
+  const alertBox = document.getElementById('integrationsAlert');
+  if (alertBox) alertBox.classList.add('d-none');
+}
+
+function updateStatusBadge(enabled) {
+  const badge = document.getElementById('syslogStatusBadge');
+  if (!badge) return;
+  if (enabled) {
+    badge.className = 'badge ms-auto font-mono bg-success-subtle text-success';
+    badge.textContent = window.i18n ? (window.i18n.currentLang === 'en' ? 'Active' : 'Aktif') : 'Aktif';
+  } else {
+    badge.className = 'badge ms-auto font-mono bg-secondary-subtle text-muted';
+    badge.textContent = window.i18n ? (window.i18n.currentLang === 'en' ? 'Disabled' : 'Devre Dışı') : 'Devre Dışı';
+  }
+}
+
+async function onSyslogSwitchChange() {
+  const isEnabled = document.getElementById('syslogEnabled').checked;
+  updateStatusBadge(isEnabled);
+  
+  try {
+    const payload = {
+      enabled: isEnabled,
+      host: document.getElementById('syslogHost').value.trim(),
+      port: parseInt(document.getElementById('syslogPort').value) || 514,
+      protocol: document.getElementById('syslogProtocol').value,
+      facility: document.getElementById('syslogFacility').value,
+      min_level: document.getElementById('syslogMinLevel').value,
+      format: document.getElementById('syslogFormat').value
+    };
+
+    const res = await fetch('/api/integrations/syslog/toggle', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    const isEn = (window.i18n && window.i18n.currentLang === 'en');
+    if (data.ok) {
+      const msg = isEnabled 
+        ? (isEn ? 'Syslog forwarding successfully enabled.' : 'Syslog aktarımı başarıyla etkinleştirildi.')
+        : (isEn ? 'Syslog forwarding disabled.' : 'Syslog aktarımı devre dışı bırakıldı.');
+      showAlert(msg, isEnabled ? 'success' : 'secondary');
+    } else {
+      showAlert(data.message || (isEn ? 'Failed to save setting.' : 'Ayar kaydedilemedi.'), 'danger');
+    }
+  } catch(e) {
+    const isEn = (window.i18n && window.i18n.currentLang === 'en');
+    showAlert((isEn ? 'Error during operation: ' : 'İşlem sırasında hata: ') + e.message, 'danger');
+  }
+}
+
+async function saveSyslogSettings() {
+  const isEn = (window.i18n && window.i18n.currentLang === 'en');
+  const btn = document.getElementById('btnSaveSyslog');
+  const originalHtml = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> ' + (isEn ? 'Saving...' : 'Kaydediliyor...');
+
+  const isEnabled = document.getElementById('syslogEnabled').checked;
+  const payload = {
+    enabled: isEnabled,
+    host: document.getElementById('syslogHost').value.trim(),
+    port: parseInt(document.getElementById('syslogPort').value) || 514,
+    protocol: document.getElementById('syslogProtocol').value,
+    facility: document.getElementById('syslogFacility').value,
+    min_level: document.getElementById('syslogMinLevel').value,
+    format: document.getElementById('syslogFormat').value
+  };
+
+  try {
+    const res = await fetch('/api/integrations/syslog', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (data.ok) {
+      updateStatusBadge(isEnabled);
+      showAlert(isEn ? 'Syslog configuration saved successfully.' : (data.message || 'Syslog yapılandırması başarıyla kaydedildi.'), 'success');
+    } else {
+      showAlert(isEn ? 'Failed to save configuration.' : (data.message || 'Kaydetme başarısız oldu.'), 'danger');
+    }
+  } catch(e) {
+    showAlert((isEn ? 'Connection error: ' : 'Bağlantı hatası: ') + e.message, 'danger');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = originalHtml;
+  }
+}
+
+async function sendTestSyslog() {
+  const isEn = (window.i18n && window.i18n.currentLang === 'en');
+  const btn = document.getElementById('btnTestSyslog');
+  const originalHtml = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> ' + (isEn ? 'Sending...' : 'Gönderiliyor...');
+
+  const payload = {
+    enabled: document.getElementById('syslogEnabled').checked,
+    host: document.getElementById('syslogHost').value.trim() || '127.0.0.1',
+    port: parseInt(document.getElementById('syslogPort').value) || 514,
+    protocol: document.getElementById('syslogProtocol').value || 'UDP',
+    facility: document.getElementById('syslogFacility').value || 'LOCAL0',
+    min_level: document.getElementById('syslogMinLevel').value,
+    format: document.getElementById('syslogFormat').value
+  };
+
+  try {
+    const res = await fetch('/api/integrations/syslog/test', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (data.ok) {
+      const succMsg = isEn 
+        ? (data.message_en || `Test packet was successfully delivered to '${payload.host}:${payload.port}' (${payload.protocol}).`)
+        : (data.message || `Test paketi '${payload.host}:${payload.port}' (${payload.protocol}) hedefine başarıyla iletildi.`);
+      showAlert(succMsg, 'success');
+    } else {
+      let errMsg = data.message || (isEn ? 'Failed to deliver test packet.' : 'Test paketi iletilemedi.');
+      if (isEn && data.message) {
+        errMsg = data.message.replace('Test paketi gönderilemedi:', 'Failed to send test packet:')
+                             .replace('Hedef Syslog sunucu adresi (IP/Hostname) boş olamaz.', 'Target Syslog server address (IP/Hostname) cannot be empty.');
+      }
+      showAlert(errMsg, 'danger');
+    }
+  } catch(e) {
+    showAlert((isEn ? 'Test error: ' : 'Test hatası: ') + e.message, 'danger');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = originalHtml;
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const isEnabled = document.getElementById('syslogEnabled').checked;
+  updateStatusBadge(isEnabled);
+});
+
+window.addEventListener('languageChanged', () => {
+  const isEnabled = document.getElementById('syslogEnabled').checked;
+  updateStatusBadge(isEnabled);
+});
+</script>
+{% endblock %}
+

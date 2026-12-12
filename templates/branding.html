@@ -1,0 +1,288 @@
+{% extends "base.html" %}
+{% block page_title %}<span data-i18n="branding_title">Arayüz & Görsel Kimlik (Branding)</span>{% endblock %}
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-12 col-xl-6">
+    <div class="card p-3 h-100">
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <i class="bi bi-fonts text-primary"></i>
+        <div class="fw-semibold small" data-i18n="branding_card_text_title">Panel Başlıkları ve Açıklamalar</div>
+      </div>
+      <p class="text-muted small mb-3" data-i18n="branding_card_text_desc">Sol üst menü, tarayıcı sekmesi ve giriş ekranındaki kurumsal başlıkları belirleyin.</p>
+
+      <div class="mb-3">
+        <label class="form-label text-muted small fw-medium" data-i18n="branding_lbl_main_title">Ana Sistem Başlığı (App Title)</label>
+        <input type="text" id="brandAppTitleMain" class="form-control form-control-sm font-mono" value="{{ branding.app_title_main if branding and branding.app_title_main else 'PYRADIUS AAA SYSTEM' }}" placeholder="Örnek: PYRADIUS AAA SYSTEM" data-i18n-placeholder="branding_ph_main_title" oninput="updateLivePreviews()" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true">
+        <div class="form-text text-muted" style="font-size: 0.72rem;" data-i18n="branding_hint_main_title">Sol üstteki ana başlık ve tarayıcı sekme başlığı.</div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label text-muted small fw-medium" data-i18n="branding_lbl_server_title">Sunucu Tipi / Kurum Adı</label>
+        <input type="text" id="brandAppTitleSub" class="form-control form-control-sm font-mono" value="{{ branding.app_title_sub if branding and branding.app_title_sub else 'Enterprise Server' }}" placeholder="Örnek: Enterprise Server veya APN Gateway" data-i18n-placeholder="branding_ph_server_title" oninput="updateLivePreviews()" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true">
+        <div class="form-text text-muted" style="font-size: 0.72rem;" data-i18n="branding_hint_server_title">Sol üstteki renkli alt açıklama metni.</div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label text-muted small fw-medium" data-i18n="branding_lbl_subtitle">Portal / Alt Başlık (Subtitle)</label>
+        <input type="text" id="brandAppSubtitle" class="form-control form-control-sm font-mono" value="{{ branding.app_subtitle if branding and branding.app_subtitle else 'APN / RADIUS AAA Portal' }}" placeholder="Örnek: APN / RADIUS AAA Portal" data-i18n-placeholder="branding_ph_subtitle" oninput="updateLivePreviews()" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true">
+        <div class="form-text text-muted" style="font-size: 0.72rem;" data-i18n="branding_hint_subtitle">Sol üst logo altındaki 3. satır açıklama metni.</div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label text-muted small fw-medium" data-i18n="branding_lbl_login_title">Giriş Ekranı Kart Başlığı</label>
+        <input type="text" id="brandAppLoginTitle" class="form-control form-control-sm font-mono" value="{{ branding.app_login_title if branding and branding.app_login_title else 'Enterprise RADIUS Server' }}" placeholder="Örnek: Enterprise RADIUS Server" data-i18n-placeholder="branding_ph_login_title" oninput="updateLivePreviews()" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true">
+        <div class="form-text text-muted" style="font-size: 0.72rem;" data-i18n="branding_hint_login_title">Giriş (Login) kartı üzerindeki ana başlık.</div>
+      </div>
+
+      <hr style="border-color: var(--border-color);">
+
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <i class="bi bi-image text-primary"></i>
+        <div class="fw-semibold small" data-i18n="branding_card_logo_title">Logo ve Görsel Varlıklar</div>
+      </div>
+      <p class="text-muted small mb-3" data-i18n="branding_card_logo_desc">Kurumsal logo, sistem ikonu ve favicon tanımlayın.</p>
+
+      <div class="mb-3">
+        <label class="form-label text-muted small fw-medium" data-i18n="branding_lbl_icon">Sol Üst Sistem İkonu (Bootstrap Icon)</label>
+        <select id="brandAppIcon" class="form-select form-select-sm font-mono" onchange="updateLivePreviews()">
+          {% set cur_icon = branding.app_icon if branding and branding.app_icon else 'bi-shield-shaded' %}
+          <option value="bi-shield-shaded" {% if cur_icon == 'bi-shield-shaded' %}selected{% endif %}>Shield (bi-shield-shaded)</option>
+          <option value="bi-server" {% if cur_icon == 'bi-server' %}selected{% endif %}>Server (bi-server)</option>
+          <option value="bi-hdd-network" {% if cur_icon == 'bi-hdd-network' %}selected{% endif %}>Network (bi-hdd-network)</option>
+          <option value="bi-router" {% if cur_icon == 'bi-router' %}selected{% endif %}>Router (bi-router)</option>
+          <option value="bi-broadcast" {% if cur_icon == 'bi-broadcast' %}selected{% endif %}>Broadcast (bi-broadcast)</option>
+          <option value="bi-cpu" {% if cur_icon == 'bi-cpu' %}selected{% endif %}>CPU (bi-cpu)</option>
+          <option value="bi-globe2" {% if cur_icon == 'bi-globe2' %}selected{% endif %}>Global (bi-globe2)</option>
+          <option value="bi-database-lock" {% if cur_icon == 'bi-database-lock' %}selected{% endif %}>Secure DB (bi-database-lock)</option>
+          <option value="bi-diagram-3" {% if cur_icon == 'bi-diagram-3' %}selected{% endif %}>Topology (bi-diagram-3)</option>
+          <option value="bi-buildings" {% if cur_icon == 'bi-buildings' %}selected{% endif %}>Corporate (bi-buildings)</option>
+          <option value="bi-terminal" {% if cur_icon == 'bi-terminal' %}selected{% endif %}>Terminal (bi-terminal)</option>
+        </select>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label text-muted small fw-medium" data-i18n="branding_lbl_logo_url">Logo Görsel Yolu veya URL'si</label>
+        <input type="text" id="brandAppLogoUrl" class="form-control form-control-sm font-mono" value="{{ branding.app_logo_url if branding and branding.app_logo_url else '' }}" placeholder="Örn: /static/logo.png veya https://..." data-i18n-placeholder="branding_ph_logo_url" oninput="updateLivePreviews()" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true">
+        <div class="form-text text-muted" style="font-size: 0.72rem;" data-i18n="branding_hint_logo_url">Sol üstte ve giriş ekranında gösterilecek logo (boş bırakılırsa ikon kullanılır).</div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label text-muted small fw-medium" data-i18n="branding_lbl_favicon_url">Favicon İkon Yolu veya URL'si</label>
+        <input type="text" id="brandAppFaviconUrl" class="form-control form-control-sm font-mono" value="{{ branding.app_favicon_url if branding and branding.app_favicon_url else '' }}" placeholder="Örn: /static/favicon.ico" data-i18n-placeholder="branding_ph_favicon_url" oninput="updateLivePreviews()" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true">
+        <div class="form-text text-muted" style="font-size: 0.72rem;" data-i18n="branding_hint_favicon_url">Tarayıcı sekmesinde gösterilecek küçük favicon ikonu.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-xl-6">
+    <div class="card p-3 h-100 d-flex flex-column gap-3">
+      <div class="d-flex align-items-center justify-content-between">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-eye-fill text-primary"></i>
+          <div class="fw-semibold small">Canlı Tema Önizleme (Dark & Light)</div>
+        </div>
+        <span class="badge bg-primary-subtle text-primary font-mono small">Gerçek Zamanlı</span>
+      </div>
+      <p class="text-muted small mb-1">Yaptığınız değişikliklerin hem Karanlık hem Aydınlık temalarda nasıl görüneceğini anlık inceleyin.</p>
+
+      <div class="p-3 rounded-3" style="background-color: #0b0f19; border: 1px solid #1f293d; color: #f3f4f6;">
+        <div class="d-flex align-items-center justify-content-between mb-2 pb-1 border-bottom" style="border-color: #1f293d !important;">
+          <div class="small fw-bold text-warning d-flex align-items-center gap-1">
+            <i class="bi bi-moon-stars-fill"></i> <span data-i18n="branding_preview_dark">KARANLIK TEMA ÖNİZLEME</span>
+          </div>
+          <span class="badge border font-mono" style="font-size: 0.65rem; background-color: #1f2937; color: #9ca3af; border-color: #374151 !important;">Dark Mode</span>
+        </div>
+
+        <div class="mb-2">
+          <div class="text-muted small mb-1" style="font-size: 0.7rem;">Sol Menü (Sidebar Brand)</div>
+          <div class="d-flex align-items-center gap-3 p-2 rounded-3" style="background-color: #0e1424; border: 1px solid #1f293d;">
+            <div id="darkLogoContainer">
+              <div class="d-flex align-items-center justify-content-center rounded-3 bg-primary" style="width: 38px; height: 38px; font-size: 1.15rem; color: #ffffff;">
+                <i class="bi {{ cur_icon }}" id="darkPreviewIcon"></i>
+              </div>
+            </div>
+            <div class="overflow-hidden">
+              <div class="fw-bold text-truncate font-mono" style="font-size: 0.92rem; color: #f3f4f6;" id="darkPreviewMainTitle">{{ branding.app_title_main if branding and branding.app_title_main else 'PYRADIUS AAA SYSTEM' }}</div>
+              <div class="text-primary small fw-semibold text-truncate" style="font-size: 0.72rem;" id="darkPreviewSubTitle">{{ branding.app_title_sub if branding and branding.app_title_sub else 'Enterprise Server' }}</div>
+              <div class="text-muted small text-truncate" style="font-size: 0.68rem;" id="darkPreviewSubtitle">{{ branding.app_subtitle if branding and branding.app_subtitle else 'APN / RADIUS AAA Portal' }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="text-muted small mb-1" style="font-size: 0.7rem;">Giriş Ekranı (Login Header)</div>
+          <div class="p-2 rounded-3 text-center" style="background-color: #111827; border: 1px solid #1f293d;">
+            <div class="fw-bold small" style="color: #f3f4f6;" id="darkPreviewLoginTitle">{{ branding.app_login_title if branding and branding.app_login_title else 'Enterprise RADIUS Server' }}</div>
+            <div class="text-muted" style="font-size: 0.68rem;">Kurumsal RADIUS AAA Sunucusu</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-3 rounded-3" style="background-color: #f8fafc; border: 1px solid #e2e8f0; color: #0f172a;">
+        <div class="d-flex align-items-center justify-content-between mb-2 pb-1 border-bottom" style="border-color: #e2e8f0 !important;">
+          <div class="small fw-bold text-primary d-flex align-items-center gap-1">
+            <i class="bi bi-sun-fill text-warning"></i> <span data-i18n="branding_preview_light">AYDINLIK TEMA ÖNİZLEME</span>
+          </div>
+          <span class="badge bg-light border text-dark font-mono" style="font-size: 0.65rem;">Light Mode</span>
+        </div>
+
+        <div class="mb-2">
+          <div class="text-muted small mb-1" style="font-size: 0.7rem;">Sol Menü (Sidebar Brand)</div>
+          <div class="d-flex align-items-center gap-3 p-2 rounded-3 shadow-sm" style="background-color: #ffffff; border: 1px solid #e2e8f0;">
+            <div id="lightLogoContainer">
+              <div class="d-flex align-items-center justify-content-center rounded-3 bg-primary" style="width: 38px; height: 38px; font-size: 1.15rem; color: #ffffff;">
+                <i class="bi {{ cur_icon }}" id="lightPreviewIcon"></i>
+              </div>
+            </div>
+            <div class="overflow-hidden">
+              <div class="fw-bold text-truncate font-mono" style="font-size: 0.92rem; color: #0f172a;" id="lightPreviewMainTitle">{{ branding.app_title_main if branding and branding.app_title_main else 'PYRADIUS AAA SYSTEM' }}</div>
+              <div class="text-primary small fw-semibold text-truncate" style="font-size: 0.72rem;" id="lightPreviewSubTitle">{{ branding.app_title_sub if branding and branding.app_title_sub else 'Enterprise Server' }}</div>
+              <div class="text-muted small text-truncate" style="font-size: 0.68rem;" id="lightPreviewSubtitle">{{ branding.app_subtitle if branding and branding.app_subtitle else 'APN / RADIUS AAA Portal' }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="text-muted small mb-1" style="font-size: 0.7rem;">Giriş Ekranı (Login Header)</div>
+          <div class="p-2 rounded-3 text-center shadow-sm" style="background-color: #ffffff; border: 1px solid #e2e8f0;">
+            <div class="fw-bold small" style="color: #0f172a;" id="lightPreviewLoginTitle">{{ branding.app_login_title if branding and branding.app_login_title else 'Enterprise RADIUS Server' }}</div>
+            <div class="text-muted" style="font-size: 0.68rem;">Kurumsal RADIUS AAA Sunucusu</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="d-flex justify-content-end gap-2">
+  <button id="btnResetBranding" class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1" onclick="resetBrandingDefaults()">
+    <i class="bi bi-arrow-counterclockwise"></i> <span data-i18n="branding_btn_reset">Varsayılana Sıfırla</span>
+  </button>
+  <button id="btnSaveBranding" class="btn btn-sm btn-primary px-4 fw-semibold d-flex align-items-center gap-1" onclick="saveBrandingSettings()">
+    <i class="bi bi-check2-circle"></i> <span data-i18n="branding_btn_save">Görsel Ayarları Kaydet</span>
+  </button>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function updateLivePreviews() {
+  const mainTitle = document.getElementById('brandAppTitleMain').value.trim() || 'PYRADIUS AAA SYSTEM';
+  const subTitle = document.getElementById('brandAppTitleSub').value.trim() || 'Enterprise Server';
+  const subtitle = document.getElementById('brandAppSubtitle').value.trim() || 'APN / RADIUS AAA Portal';
+  const loginTitle = document.getElementById('brandAppLoginTitle').value.trim() || 'Enterprise RADIUS Server';
+  const iconClass = document.getElementById('brandAppIcon').value || 'bi-shield-shaded';
+  const logoUrl = document.getElementById('brandAppLogoUrl').value.trim();
+
+  // Dark preview
+  document.getElementById('darkPreviewMainTitle').textContent = mainTitle;
+  document.getElementById('darkPreviewSubTitle').textContent = subTitle;
+  document.getElementById('darkPreviewSubtitle').textContent = subtitle;
+  document.getElementById('darkPreviewLoginTitle').textContent = loginTitle;
+  
+  // Light preview
+  document.getElementById('lightPreviewMainTitle').textContent = mainTitle;
+  document.getElementById('lightPreviewSubTitle').textContent = subTitle;
+  document.getElementById('lightPreviewSubtitle').textContent = subtitle;
+  document.getElementById('lightPreviewLoginTitle').textContent = loginTitle;
+
+  // Icon / Logo Containers
+  const darkLogoDiv = document.getElementById('darkLogoContainer');
+  const lightLogoDiv = document.getElementById('lightLogoContainer');
+
+  if (logoUrl) {
+    const imgDark = `<img src="${logoUrl}" alt="Logo" style="height: 38px; max-width: 44px; object-fit: contain;" onerror="this.outerHTML='<div class=\\'d-flex align-items-center justify-content-center rounded-3 bg-primary\\' style=\\'width: 38px; height: 38px; font-size: 1.15rem; color: #ffffff;\\'><i class=\\'bi ${iconClass}\\'></i></div>'">`;
+    const imgLight = `<img src="${logoUrl}" alt="Logo" style="height: 38px; max-width: 44px; object-fit: contain;" onerror="this.outerHTML='<div class=\\'d-flex align-items-center justify-content-center rounded-3 bg-primary\\' style=\\'width: 38px; height: 38px; font-size: 1.15rem; color: #ffffff;\\'><i class=\\'bi ${iconClass}\\'></i></div>'">`;
+    darkLogoDiv.innerHTML = imgDark;
+    lightLogoDiv.innerHTML = imgLight;
+  } else {
+    darkLogoDiv.innerHTML = `<div class="d-flex align-items-center justify-content-center rounded-3 bg-primary" style="width: 38px; height: 38px; font-size: 1.15rem; color: #ffffff;"><i class="bi ${iconClass}"></i></div>`;
+    lightLogoDiv.innerHTML = `<div class="d-flex align-items-center justify-content-center rounded-3 bg-primary" style="width: 38px; height: 38px; font-size: 1.15rem; color: #ffffff;"><i class="bi ${iconClass}"></i></div>`;
+  }
+}
+
+async function saveBrandingSettings() {
+  const btn = document.getElementById('btnSaveBranding');
+  const origHtml = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Kaydediliyor...';
+
+  const payload = {
+    app_title_main: document.getElementById('brandAppTitleMain').value.trim(),
+    app_title_sub: document.getElementById('brandAppTitleSub').value.trim(),
+    app_subtitle: document.getElementById('brandAppSubtitle').value.trim(),
+    app_login_title: document.getElementById('brandAppLoginTitle').value.trim(),
+    app_icon: document.getElementById('brandAppIcon').value,
+    app_logo_url: document.getElementById('brandAppLogoUrl').value.trim(),
+    app_favicon_url: document.getElementById('brandAppFaviconUrl').value.trim()
+  };
+
+  try {
+    const res = await fetch('/api/branding', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (data.ok) {
+      window.showToast('Görsel kimlik ve arayüz ayarları başarıyla kaydedildi.', 'success');
+      updateLivePreviews();
+      // Update actual sidebar in current view without hard refresh
+      setTimeout(() => { location.reload(); }, 1200);
+    } else {
+      window.showToast(data.message || 'Ayarlar kaydedilemedi.', 'danger');
+    }
+  } catch(e) {
+    window.showToast('Hata: ' + e.message, 'danger');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = origHtml;
+  }
+}
+
+async function resetBrandingDefaults() {
+  const confirmed = await window.showConfirm(
+    'Tüm görsel kimlik, logo ve başlık ayarlarını varsayılan değerlere sıfırlamak istediğinize emin misiniz?',
+    'Branding Sıfırlama',
+    'Evet, Sıfırla',
+    'İptal'
+  );
+  if (!confirmed) return;
+
+  const btn = document.getElementById('btnResetBranding');
+  const origHtml = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Sıfırlanıyor...';
+
+  try {
+    const res = await fetch('/api/branding/reset', { method: 'POST' });
+    const data = await res.json();
+    if (data.ok) {
+      document.getElementById('brandAppTitleMain').value = 'PYRADIUS AAA SYSTEM';
+      document.getElementById('brandAppTitleSub').value = 'Enterprise Server';
+      document.getElementById('brandAppSubtitle').value = 'APN / RADIUS AAA Portal';
+      document.getElementById('brandAppLoginTitle').value = 'Enterprise RADIUS Server';
+      document.getElementById('brandAppIcon').value = 'bi-shield-shaded';
+      document.getElementById('brandAppLogoUrl').value = '';
+      document.getElementById('brandAppFaviconUrl').value = '';
+      updateLivePreviews();
+      window.showToast('Görsel ayarlar varsayılan değerlere sıfırlandı.', 'success');
+      setTimeout(() => { location.reload(); }, 1200);
+    } else {
+      window.showToast(data.message || 'Sıfırlama başarısız oldu.', 'danger');
+    }
+  } catch(e) {
+    window.showToast('Hata: ' + e.message, 'danger');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = origHtml;
+  }
+}
+
+// Initial preview setup on page load
+updateLivePreviews();
+window.addEventListener('languageChanged', () => { updateLivePreviews(); });
+</script>
+{% endblock %}
+

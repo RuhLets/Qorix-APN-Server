@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block page_title %}<span data-i18n="nas_page_title">NAS Cihazları</span>{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div>
+    <h5 class="fw-bold mb-1" data-i18n="nas_title">NAS / Erişim Noktası Yönetimi</h5>
+    <div class="text-muted small" data-i18n="nas_subtitle">RADIUS isteği kabul edilecek NAS cihazlarının IP whitelist'i</div>
+  </div>
+  <button class="btn btn-primary btn-sm" onclick="showAddNasModal()">
+    <i class="bi bi-plus-lg me-1"></i> <span data-i18n="nas_btn_add">NAS Cihazı Ekle</span>
+  </button>
+</div>
+
+<div class="alert alert-info border-0 mb-4 d-flex gap-2 align-items-start" style="background: rgba(6,182,212,0.1); border-left: 3px solid var(--info) !important; border-radius: 8px;">
+  <i class="bi bi-info-circle-fill text-info mt-1"></i>
+  <div class="small">
+    <strong data-i18n="nas_alert_open_mode">Liste boş ise: Herhangi bir IP adresinden RADIUS isteği kabul edilir (açık mod).</strong><br>
+    <span data-i18n="nas_alert_restricted_mode">Liste dolu ise: Yalnızca listedeki IP adreslerinden gelen RADIUS istekleri işlenir.</span>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header bg-transparent border-0 d-flex align-items-center justify-content-between p-3">
+    <div class="fw-semibold small" data-i18n="nas_table_title">Tanımlı NAS Cihazları</div>
+    <span class="badge bg-secondary-subtle text-muted font-mono" id="nasCount">Yükleniyor...</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th class="small" data-i18n="nas_th_ip">IP Adresi</th>
+          <th class="small" data-i18n="nas_th_desc">Açıklama</th>
+          <th class="small" data-i18n="nas_th_created">Eklenme Tarihi</th>
+          <th class="small text-end" data-i18n="nas_th_action">İşlem</th>
+        </tr>
+      </thead>
+      <tbody id="nasTableBody">
+        <tr><td colspan="4" class="text-center text-muted py-4 small">NAS listesi yükleniyor...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="modal fade" id="addNasModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="background: var(--bg-card); border: 1px solid var(--border-color);">
+      <form autocomplete="off" onsubmit="return false;">
+        <div class="modal-header border-0">
+          <h6 class="modal-title fw-bold" data-i18n="nas_modal_add_title">Yeni NAS Cihazı Ekle</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label small fw-medium"><span data-i18n="nas_lbl_ip">IP Adresi</span> <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" id="nasIpInput" placeholder="Örn: 192.168.1.1" data-i18n-placeholder="nas_ph_ip" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true">
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-medium" data-i18n="nas_lbl_desc">Açıklama</label>
+            <input type="text" class="form-control" id="nasDescInput" placeholder="Örn: MikroTik-Ana-Router" data-i18n-placeholder="nas_ph_desc" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true">
+          </div>
+          <div id="nasAddError" class="alert alert-danger border-0 d-none small py-2"></div>
+        </div>
+        <div class="modal-footer border-0">
+          <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal" data-i18n="cancel">İptal</button>
+          <button class="btn btn-primary btn-sm" onclick="addNas()" data-i18n="nas_btn_save">Ekle</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function showToast(msg, type='success') {
+  const el = document.createElement('div');
+  el.className = `toast align-items-center text-white bg-${type} border-0 position-fixed`;
+  el.style.cssText = 'top:1.2rem;right:1.2rem;z-index:9999;min-width:260px;';
+  el.setAttribute('role','alert');
+  el.innerHTML = `<div class="d-flex"><div class="toast-body small">${msg}</div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div>`;
+  document.body.appendChild(el);
+  const t = new bootstrap.Toast(el, {delay:3500});
+  t.show();
+  el.addEventListener('hidden.bs.toast', () => el.remove());
+}
+
+async function loadNasList() {
+  try {
+    const res = await fetch('/api/nas');
+    const data = await res.json();
+    const tbody = document.getElementById('nasTableBody');
+    const countBadge = document.getElementById('nasCount');
+    const unitText = window.i18n ? window.i18n.t('unit_device') : 'cihaz';
+    const noDataText = window.i18n ? window.i18n.t('nas_no_data') : 'Henüz NAS cihazı eklenmedi — Açık Mod aktif';
+    if (!data.ok || !data.nas_list) {
+      tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4 small">...</td></tr>';
+      return;
+    }
+    if (countBadge) countBadge.textContent = `${data.nas_list.length} ${unitText}`;
+    if (data.nas_list.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="4" class="text-center text-muted py-4 small"><i class="bi bi-router me-2"></i>${noDataText}</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = data.nas_list.map(n => `
+      <tr>
+        <td class="font-mono fw-semibold">${n.ip_address}</td>
+        <td class="small text-muted">${n.description || '-'}</td>
+        <td class="small text-muted text-nowrap">${window.formatDate ? window.formatDate(n.created_at) : (n.created_at || '-')}</td>
+        <td class="text-end">
+          <button class="btn btn-sm btn-outline-danger py-0 px-2" onclick="deleteNas('${n.ip_address}')">
+            <i class="bi bi-trash3"></i>
+          </button>
+        </td>
+      </tr>
+    `).join('');
+  } catch(e) {
+    const el = document.getElementById('nasTableBody');
+    if (el) el.innerHTML = '<tr><td colspan="4" class="text-center text-danger py-4 small">Yüklenemedi: ' + e.message + '</td></tr>';
+  }
+}
+
+function showAddNasModal() {
+  document.getElementById('nasIpInput').value = '';
+  document.getElementById('nasDescInput').value = '';
+  document.getElementById('nasAddError').classList.add('d-none');
+  new bootstrap.Modal(document.getElementById('addNasModal')).show();
+}
+
+async function addNas() {
+  const ip = document.getElementById('nasIpInput').value.trim();
+  const desc = document.getElementById('nasDescInput').value.trim();
+  const errEl = document.getElementById('nasAddError');
+  if (!ip) { errEl.textContent = 'IP adresi zorunludur.'; errEl.classList.remove('d-none'); return; }
+  try {
+    const res = await fetch('/api/nas', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ip_address: ip, description: desc})
+    });
+    const data = await res.json();
+    if (data.ok) {
+      bootstrap.Modal.getInstance(document.getElementById('addNasModal')).hide();
+      showToast('NAS cihazı eklendi: ' + ip);
+      loadNasList();
+    } else {
+      errEl.textContent = data.message || 'Hata oluştu.';
+      errEl.classList.remove('d-none');
+    }
+  } catch(e) { errEl.textContent = e.message; errEl.classList.remove('d-none'); }
+}
+
+async function deleteNas(ip) {
+  const isEn = (window.i18n && window.i18n.currentLang === 'en');
+  const msg = isEn
+    ? `Are you sure you want to remove NAS device <strong>${ip}</strong> from the whitelist?`
+    : `<strong>${ip}</strong> IP adresli NAS cihazını sistemden silmek istediğinize emin misiniz?`;
+  const title = isEn ? 'Delete NAS Device' : 'NAS Cihazını Sil';
+  const okText = isEn ? 'Yes, Delete' : 'Evet, Sil';
+  const cancelText = isEn ? 'Cancel' : 'İptal';
+  
+  const confirmed = window.showConfirm 
+    ? await window.showConfirm(msg, title, okText, cancelText) 
+    : confirm(`"${ip}" NAS cihazını silmek istiyor musunuz?`);
+  if (!confirmed) return;
+
+  try {
+    const res = await fetch('/api/nas/' + encodeURIComponent(ip), {method: 'DELETE'});
+    const data = await res.json();
+    if (data.ok) {
+      const toastMsg = isEn ? `NAS device removed: ${ip}` : `NAS cihazı silindi: ${ip}`;
+      showToast(toastMsg, 'warning');
+      loadNasList();
+    } else {
+      showToast(data.message || (isEn ? 'Deletion failed.' : 'Silme başarısız.'), 'danger');
+    }
+  } catch(e) { showToast(e.message, 'danger'); }
+}
+
+window.addEventListener('languageChanged', loadNasList);
+loadNasList();
+</script>
+{% endblock %}

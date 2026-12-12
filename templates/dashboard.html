@@ -1,0 +1,400 @@
+{% extends "base.html" %}
+{% block page_title %}<span data-i18n="nav_dashboard">Dashboard</span>{% endblock %}
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="card p-3 h-100">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+        <div class="text-muted small fw-medium" data-i18n="dash_total_leases">Toplam Aktif Oturum</div>
+        <div class="p-2 rounded-3 bg-primary-subtle text-primary"><i class="bi bi-hdd-network-fill"></i></div>
+      </div>
+      <div class="h3 fw-bold mb-0 font-mono" id="statActiveLeases">{{ stats.active_leases if stats else 0 }}</div>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="card p-3 h-100">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+        <div class="text-muted small fw-medium" data-i18n="dash_total_auth">Toplam AAA İsteği</div>
+        <div class="p-2 rounded-3 bg-info-subtle text-info"><i class="bi bi-activity"></i></div>
+      </div>
+      <div class="h3 fw-bold mb-0 font-mono" id="statTotalRequests">{{ stats.total_requests if stats else 0 }}</div>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="card p-3 h-100">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+        <div class="text-muted small fw-medium" data-i18n="dash_accept_rate">Kabul Oranı %</div>
+        <div class="p-2 rounded-3 bg-success-subtle text-success"><i class="bi bi-check-circle-fill"></i></div>
+      </div>
+      <div class="h3 fw-bold mb-0 font-mono text-success" id="statAcceptRate">{{ stats.accept_rate if stats and stats.accept_rate else '0.0%' }}</div>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="card p-3 h-100">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+        <div class="text-muted small fw-medium" data-i18n="dash_reject_count">Reddedilen İstek</div>
+        <div class="p-2 rounded-3 bg-danger-subtle text-danger"><i class="bi bi-x-circle-fill"></i></div>
+      </div>
+      <div class="h3 fw-bold mb-0 font-mono text-danger" id="statRejectCount">{{ stats.rejected_requests if stats and stats.rejected_requests is not none else (stats.rejected if stats and stats.rejected is not none else 0) }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-12 col-lg-6">
+    <div class="card p-3 h-100">
+      <div class="d-flex align-items-center justify-content-between mb-3">
+        <div class="fw-semibold small" data-i18n="dash_pool_title">IP Havuz Kapasitesi ve Doluluk</div>
+        <span class="badge bg-secondary-subtle text-muted font-mono" id="poolPercentBadge">0%</span>
+      </div>
+      <div class="progress mb-3" style="height: 10px; background-color: var(--bg-body);">
+        <div class="progress-bar bg-primary" id="poolProgressBar" role="progressbar" style="width: 0%"></div>
+      </div>
+      <div class="d-flex justify-content-between small text-muted font-mono">
+        <div><span data-i18n="dash_pool_stat_total">Toplam Havuz IP:</span> <b class="text-main" id="poolStatTotal">0</b></div>
+        <div><span data-i18n="dash_pool_stat_used">Kiralanmış IP:</span> <b class="text-primary" id="poolStatUsed">0</b></div>
+        <div><span data-i18n="dash_pool_stat_free">Kullanılabilir Boş IP:</span> <b class="text-success" id="poolStatFree">0</b></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-6">
+    <div class="card p-3 h-100">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+        <div class="fw-semibold small" data-i18n="dash_chart_hourly">Son 24 Saat AAA Trafik Grafiği</div>
+        <span class="badge bg-primary-subtle text-primary font-mono small" data-i18n="dash_chart_hourly_badge">Saatlik</span>
+      </div>
+      <div style="height: 140px; position: relative;">
+        <canvas id="trafficChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-12">
+    <div class="card p-3">
+      <div class="d-flex align-items-center justify-content-between mb-3">
+        <div class="fw-semibold small" data-i18n="dash_top_devices_title">Son 24 Saat — En Aktif 10 Cihaz</div>
+        <span class="badge bg-secondary-subtle text-muted font-mono small" id="topDeviceCount">0 cihaz</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0">
+          <thead>
+            <tr>
+              <th class="small" data-i18n="dash_th_top_index">#</th>
+              <th class="small" data-i18n="dash_th_top_device">GSM / Cihaz No</th>
+              <th class="small" data-i18n="dash_th_top_desc">Açıklama</th>
+              <th class="small" data-i18n="dash_th_top_requests">İstek</th>
+              <th class="small text-success" data-i18n="dash_th_top_accept">Kabul</th>
+              <th class="small text-danger" data-i18n="dash_th_top_reject">Red</th>
+              <th class="small" data-i18n="dash_th_top_last_ip">Son IP</th>
+              <th class="small" data-i18n="dash_th_top_last_seen">Son Görülme</th>
+            </tr>
+          </thead>
+          <tbody id="topDevicesBody">
+            <tr><td colspan="8" class="text-center text-muted py-3 small" data-i18n="dash_top_loading">Veri yükleniyor...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-12">
+    <div class="card p-3">
+      <div class="d-flex align-items-center justify-content-between mb-3">
+        <div class="fw-semibold small" data-i18n="dash_least_devices_title">Tüm Zamanlar — En Az İstek Atan 10 Cihaz</div>
+        <span class="badge bg-secondary-subtle text-muted font-mono small" id="leastDeviceCount">0 cihaz</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0">
+          <thead>
+            <tr>
+              <th class="small" data-i18n="dash_th_top_index">#</th>
+              <th class="small" data-i18n="dash_th_top_device">GSM / Cihaz No</th>
+              <th class="small" data-i18n="dash_th_top_desc">Açıklama</th>
+              <th class="small" data-i18n="dash_th_top_requests">İstek</th>
+              <th class="small text-success" data-i18n="dash_th_top_accept">Kabul</th>
+              <th class="small text-danger" data-i18n="dash_th_top_reject">Red</th>
+              <th class="small" data-i18n="dash_th_top_last_ip">Son IP</th>
+              <th class="small" data-i18n="dash_th_top_last_seen">Son Görülme</th>
+            </tr>
+          </thead>
+          <tbody id="leastDevicesBody">
+            <tr><td colspan="8" class="text-center text-muted py-3 small" data-i18n="dash_top_loading">Veri yükleniyor...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header bg-transparent border-0 d-flex align-items-center justify-content-between p-3">
+    <div class="fw-semibold small" data-i18n="dash_recent_events">Son AAA Güvenlik Olayları</div>
+    <a href="/logs" class="btn btn-sm btn-outline-primary small" data-i18n="dash_view_all_logs">Tüm Kayıtları Gör →</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th data-i18n="dash_th_time">Zaman</th>
+          <th style="min-width: 210px;" data-i18n="dash_th_station">Terminal / GSM No</th>
+          <th data-i18n="dash_th_desc">Açıklama</th>
+          <th data-i18n="dash_th_nas">NAS IP</th>
+          <th data-i18n="dash_th_result">Sonuç</th>
+          <th data-i18n="dash_th_assigned_ip">Atanan IP</th>
+          <th data-i18n="dash_th_reason">Sebep / Detay</th>
+        </tr>
+      </thead>
+      <tbody id="dashRecentEventsBody">
+        <tr>
+          <td colspan="7" class="text-center text-muted py-4 small" data-i18n="dash_no_recent_events">Henüz AAA güvenlik kaydı bulunmuyor...</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/vendor/chartjs/chart.umd.min.js"></script>
+<script>
+async function loadDashStats() {
+  try {
+    const res = await fetch('/api/stats');
+    const data = await res.json();
+    if (data) {
+      document.getElementById('statActiveLeases').textContent = data.active_leases ?? 0;
+      document.getElementById('statTotalRequests').textContent = data.total_requests ?? 0;
+      
+      const rateVal = data.accept_rate !== undefined && data.accept_rate !== null ? String(data.accept_rate) : '0.0%';
+      document.getElementById('statAcceptRate').textContent = rateVal.endsWith('%') ? rateVal : (rateVal + '%');
+      document.getElementById('statRejectCount').textContent = data.rejected_requests ?? (data.rejected ?? 0);
+      
+      const totalIp = (data.pool_capacity || data.total_ips || 254);
+      const usedIp = (data.active_leases || 0);
+      const freeIp = Math.max(0, totalIp - usedIp);
+      const pct = Math.round((usedIp / totalIp) * 100) || 0;
+      
+      document.getElementById('poolStatTotal').textContent = totalIp;
+      document.getElementById('poolStatUsed').textContent = usedIp;
+      document.getElementById('poolStatFree').textContent = freeIp;
+      document.getElementById('poolPercentBadge').textContent = pct + '%';
+      document.getElementById('poolProgressBar').style.width = pct + '%';
+    }
+  } catch(e){}
+}
+
+function updateTrafficBars(logs) {
+  const container = document.getElementById('trafficBars');
+  if (!container) return;
+  
+  // Create 12 hourly buckets
+  const buckets = new Array(12).fill(0);
+  const now = new Date();
+  
+  if (logs && logs.length > 0) {
+    logs.forEach(l => {
+      if (!l.timestamp) return;
+      const t = new Date(l.timestamp);
+      const diffHours = Math.floor((now - t) / (1000 * 60 * 60));
+      if (diffHours >= 0 && diffHours < 12) {
+        buckets[11 - diffHours]++;
+      }
+    });
+  }
+  
+  const maxVal = Math.max(1, ...buckets);
+  container.innerHTML = buckets.map((count, idx) => {
+    const heightPct = Math.max(8, Math.round((count / maxVal) * 100));
+    const isLatest = idx === 11;
+    const bgClass = count > 0 ? (isLatest ? 'bg-primary' : 'bg-primary-subtle border border-primary') : 'bg-secondary-subtle';
+    return `
+      <div class="flex-grow-1 d-flex flex-column align-items-center" style="height: 100%;" title="${count} istek">
+        <div class="w-100 rounded-1 ${bgClass} mt-auto" style="height: ${heightPct}%; min-height: 4px; transition: height 0.3s;"></div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function loadDashRecent() {
+  try {
+    const res = await fetch('/api/logs');
+    const logs = await res.json();
+    const tbody = document.getElementById('dashRecentEventsBody');
+    if (logs && logs.length > 0) {
+      updateTrafficBars(logs);
+      tbody.innerHTML = logs.slice(0, 5).map(l => `
+        <tr>
+          <td class="font-mono small text-muted">${l.timestamp ? (l.timestamp.includes('T') ? l.timestamp.split('T')[1].split('.')[0] : l.timestamp) : '-'}</td>
+          <td class="font-mono fw-semibold" style="white-space: nowrap !important;"><span class="d-inline-flex align-items-center" style="white-space: nowrap;"><i class="bi bi-phone text-muted me-2 flex-shrink-0"></i><span>${l.calling_station_id || '-'}</span></span></td>
+          <td class="small ${l.description ? 'text-main fw-medium' : 'text-muted'}">${l.description || '-'}</td>
+          <td class="font-mono small text-muted">${l.nas_ip || '-'}</td>
+          <td><span class="badge bg-${l.result === 'ACCEPT' ? 'success' : 'danger'}-subtle text-${l.result === 'ACCEPT' ? 'success' : 'danger'} font-mono">${l.result}</span></td>
+          <td class="font-mono text-primary">${l.assigned_ip || '-'}</td>
+          <td class="small text-muted">${l.rejection_reason || 'OK'}</td>
+        </tr>
+      `).join('');
+    } else {
+      updateTrafficBars([]);
+    }
+  } catch(e){}
+}
+
+// Chart.js 24 saatlik grafik
+let _trafficChart = null;
+async function loadDashChart() {
+  try {
+    const res = await fetch('/api/stats/chart?hours=24');
+    const data = await res.json();
+    if (!data.ok) return;
+    
+    const labels = data.hours.map(h => {
+      const d = new Date(h.hour);
+      return d.getHours() + ':00';
+    });
+    const acceptData = data.hours.map(h => h.accept_count);
+    const rejectData = data.hours.map(h => h.reject_count);
+    
+    const ctx = document.getElementById('trafficChart');
+    if (!ctx) return;
+    
+    const acceptLabel = window.i18n ? window.i18n.t('dash_th_top_accept') : 'Kabul';
+    const rejectLabel = window.i18n ? window.i18n.t('dash_th_top_reject') : 'Red';
+
+    if (_trafficChart) {
+      _trafficChart.data.labels = labels;
+      _trafficChart.data.datasets[0].label = acceptLabel;
+      _trafficChart.data.datasets[0].data = acceptData;
+      _trafficChart.data.datasets[1].label = rejectLabel;
+      _trafficChart.data.datasets[1].data = rejectData;
+      _trafficChart.update();
+      return;
+    }
+    
+    const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+    const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+    const textColor = isDark ? '#9ca3af' : '#64748b';
+    
+    _trafficChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: acceptLabel,
+            data: acceptData,
+            borderColor: '#10b981',
+            backgroundColor: 'rgba(16,185,129,0.1)',
+            fill: true,
+            tension: 0.4,
+            pointRadius: 3,
+            borderWidth: 2
+          },
+          {
+            label: rejectLabel,
+            data: rejectData,
+            borderColor: '#ef4444',
+            backgroundColor: 'rgba(239,68,68,0.08)',
+            fill: true,
+            tension: 0.4,
+            pointRadius: 3,
+            borderWidth: 2
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { labels: { color: textColor, font: { size: 11 }, boxWidth: 12 } }
+        },
+        scales: {
+          x: { ticks: { color: textColor, font: { size: 10 }, maxTicksLimit: 12 }, grid: { color: gridColor } },
+          y: { ticks: { color: textColor, font: { size: 10 } }, grid: { color: gridColor }, beginAtZero: true }
+        }
+      }
+    });
+  } catch(e) { console.warn('Chart yüklenemedi:', e); }
+}
+
+async function loadTopDevices() {
+  try {
+    const res = await fetch('/api/stats/top-devices?hours=24&limit=10');
+    const data = await res.json();
+    const tbody = document.getElementById('topDevicesBody');
+    const countBadge = document.getElementById('topDeviceCount');
+    if (!tbody) return;
+    const unitText = window.i18n ? window.i18n.t('unit_device') : 'cihaz';
+    const noDataText = window.i18n ? window.i18n.t('dash_top_no_data') : 'Son 24 saatte veri bulunamadı';
+    if (!data.ok || !data.devices || data.devices.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted py-3 small">${noDataText}</td></tr>`;
+      if (countBadge) countBadge.textContent = `0 ${unitText}`;
+      return;
+    }
+    if (countBadge) countBadge.textContent = `${data.devices.length} ${unitText}`;
+    tbody.innerHTML = data.devices.map((d, i) => {
+      const lastSeen = d.last_seen ? (d.last_seen.includes('T') ? d.last_seen.split('T')[1]?.split('.')[0] || d.last_seen : d.last_seen) : '-';
+      return `<tr>
+        <td class="text-muted small font-mono">${i+1}</td>
+        <td class="font-mono fw-semibold small text-nowrap">${d.calling_station_id || '-'}</td>
+        <td class="small ${d.description ? 'text-main fw-medium' : 'text-muted'}">${d.description || '-'}</td>
+        <td class="font-mono small">${d.total_requests}</td>
+        <td class="font-mono small text-success">${d.accept_count}</td>
+        <td class="font-mono small text-danger">${d.reject_count}</td>
+        <td class="font-mono small text-primary">${d.last_ip || '-'}</td>
+        <td class="font-mono small text-muted">${lastSeen}</td>
+      </tr>`;
+    }).join('');
+  } catch(e) {}
+}
+
+async function loadLeastDevices() {
+  try {
+    const res = await fetch('/api/stats/least-devices?limit=10');
+    const data = await res.json();
+    const tbody = document.getElementById('leastDevicesBody');
+    const countBadge = document.getElementById('leastDeviceCount');
+    if (!tbody) return;
+    const unitText = window.i18n ? window.i18n.t('unit_device') : 'cihaz';
+    const noDataText = window.i18n ? window.i18n.t('dash_least_no_data') : 'Henüz veri bulunamadı';
+    if (!data.ok || !data.devices || data.devices.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted py-3 small">${noDataText}</td></tr>`;
+      if (countBadge) countBadge.textContent = `0 ${unitText}`;
+      return;
+    }
+    if (countBadge) countBadge.textContent = `${data.devices.length} ${unitText}`;
+    tbody.innerHTML = data.devices.map((d, i) => {
+      const lastSeen = d.last_seen ? (d.last_seen.includes('T') ? d.last_seen.replace('T', ' ').split('.')[0] : d.last_seen) : '-';
+      return `<tr>
+        <td class="text-muted small font-mono">${i+1}</td>
+        <td class="font-mono fw-semibold small text-nowrap">${d.calling_station_id || '-'}</td>
+        <td class="small ${d.description ? 'text-main fw-medium' : 'text-muted'}">${d.description || '-'}</td>
+        <td class="font-mono small">${d.total_requests}</td>
+        <td class="font-mono small text-success">${d.accept_count}</td>
+        <td class="font-mono small text-danger">${d.reject_count}</td>
+        <td class="font-mono small text-primary">${d.last_ip || '-'}</td>
+        <td class="font-mono small text-muted">${lastSeen}</td>
+      </tr>`;
+    }).join('');
+  } catch(e) {}
+}
+
+window.addEventListener('languageChanged', () => {
+  loadTopDevices();
+  loadLeastDevices();
+  loadDashChart();
+});
+
+loadDashStats();
+loadDashRecent();
+loadDashChart();
+loadTopDevices();
+loadLeastDevices();
+setInterval(() => { loadDashStats(); loadDashRecent(); loadDashChart(); loadTopDevices(); loadLeastDevices(); }, 10000);
+</script>
+{% endblock %}

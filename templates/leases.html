@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% block page_title %}<span data-i18n="leases_title">IP Kiraları & Canlı Oturum Atamaları</span>{% endblock %}
+{% block content %}
+<div class="card mb-4">
+  <div class="card-header bg-transparent border-0 d-flex flex-wrap align-items-center justify-content-between gap-3 p-3">
+    <div class="d-flex align-items-center gap-2">
+      <input type="search" id="leaseSearchInput" name="search_lease_query" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" class="form-control form-control-sm" placeholder="GSM No, IP veya Terminal ara..." data-i18n-placeholder="leases_search_ph" style="width: 260px;" oninput="filterLeases()">
+      <div class="d-flex align-items-center gap-1 small text-muted">
+        <span data-i18n="show">Göster:</span>
+        <select id="leasePageSize" class="form-select form-select-sm" style="width: 75px;" onchange="renderLeases()">
+          <option value="10">10</option>
+          <option value="25" selected>25</option>
+          <option value="50">50</option>
+          <option value="all" data-i18n="all">Tümü</option>
+        </select>
+      </div>
+    </div>
+    <div>
+      <button class="btn btn-sm btn-primary d-flex align-items-center gap-2" onclick="openAddLeaseModal()" data-i18n="leases_btn_add_manual">
+        <i class="bi bi-plus-circle"></i> + Manuel Sabit IP Ekle
+      </button>
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th style="min-width: 210px;" data-i18n="leases_th_station">Terminal / GSM Numarası</th>
+          <th data-i18n="leases_th_desc">Açıklama</th>
+          <th data-i18n="leases_th_ip">Atanmış IP Adresi</th>
+          <th data-i18n="leases_th_type">Kira Türü</th>
+          <th class="text-end" data-i18n="actions">İşlemler</th>
+        </tr>
+      </thead>
+      <tbody id="leasesTableBody">
+        <tr>
+          <td colspan="5" class="text-center text-muted py-4 small" data-i18n="loading">Yükleniyor...</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card-footer bg-transparent border-0 d-flex align-items-center justify-content-between p-3 small text-muted">
+    <div>
+      <span data-i18n="total">Toplam</span>: <b id="leaseTotalCount" class="text-main">0</b> <span data-i18n="leases_stat_active">aktif kira kaydı</span>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="changeIpModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title font-mono small fw-bold" data-i18n="modal_change_ip_title">IP Değiştir</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="changeIpStationId">
+        <p class="small text-muted mb-2"><span data-i18n="modal_change_ip_user">Kullanıcı:</span> <b id="changeIpStationName" class="text-main font-mono"></b></p>
+        <div class="mb-3">
+          <label class="form-label text-muted small"><span data-i18n="modal_change_ip_lbl">Yeni IP Adresi</span> <span class="text-muted" style="font-size: 0.7rem;" data-i18n="modal_change_ip_hint">(boş bırakırsanız havuzdan otomatik atanır)</span></label>
+          <input type="text" id="newIpAddressInput" class="form-control form-control-sm font-mono" placeholder="Örnek: 192.168.248.100" data-i18n-placeholder="modal_change_ip_ph" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal" data-i18n="cancel">İptal</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="submitChangeIp()" data-i18n="save">Kaydet</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="addLeaseModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title font-mono small fw-bold" data-i18n="modal_add_lease_title">Manuel Sabit IP Ekle</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label text-muted small" data-i18n="modal_add_lease_cid_lbl">Terminal / GSM Numarası (Calling-Station-Id)</label>
+          <input type="text" id="addLeaseCid" class="form-control form-control-sm font-mono" placeholder="Örnek: 905321234567" data-i18n-placeholder="modal_add_lease_cid_ph" required autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true">
+        </div>
+        <div class="mb-3">
+          <label class="form-label text-muted small" data-i18n="modal_add_wl_desc_lbl">Açıklama / Sahip Bilgisi</label>
+          <input type="text" id="addLeaseDesc" class="form-control form-control-sm" placeholder="Örnek: Güvenlik Kamerası 4 - Giriş Kapısı" data-i18n-placeholder="modal_add_wl_desc_ph" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true">
+        </div>
+        <div class="mb-3">
+          <label class="form-label text-muted small"><span data-i18n="modal_add_lease_ip_lbl">IP Adresi</span> <span class="text-muted" style="font-size: 0.7rem;" data-i18n="modal_add_lease_ip_hint">(boş bırakırsanız havuzdan otomatik atanır)</span></label>
+          <input type="text" id="addLeaseIp" class="form-control form-control-sm font-mono" placeholder="Örnek: 192.168.248.50" data-i18n-placeholder="modal_add_lease_ip_ph" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal" data-i18n="cancel">İptal</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="submitAddLease()" data-i18n="add">Ekle</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let allLeases = [];
+async function fetchLeases() {
+  try {
+    const res = await fetch('/api/leases');
+    allLeases = await res.json();
+    renderLeases();
+  } catch(e){}
+}
+function renderLeases() {
+  const q = (document.getElementById('leaseSearchInput').value || '').toLowerCase();
+  const ps = document.getElementById('leasePageSize').value;
+  const filtered = allLeases.filter(l => (l.calling_station_id || '').toLowerCase().includes(q) || (l.ip || '').toLowerCase().includes(q) || (l.description || '').toLowerCase().includes(q));
+  document.getElementById('leaseTotalCount').textContent = filtered.length;
+  const tbody = document.getElementById('leasesTableBody');
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-4 small" data-i18n="leases_no_data">${window.i18n.t('leases_no_data')}</td></tr>`;
+    return;
+  }
+  const slice = ps === 'all' ? filtered : filtered.slice(0, parseInt(ps));
+  tbody.innerHTML = slice.map(l => `
+    <tr>
+      <td class="font-mono fw-semibold text-nowrap"><i class="bi bi-phone text-muted me-2"></i>${l.calling_station_id}</td>
+      <td class="small ${l.description ? 'text-main fw-medium' : 'text-muted'}">${l.description || '-'}</td>
+      <td class="font-mono text-primary fw-bold"><i class="bi bi-hdd-network text-muted me-2"></i>${l.ip}</td>
+      <td><span class="badge bg-primary-subtle text-primary font-mono">${window.i18n.t('leases_type_static')}</span></td>
+      <td class="text-end">
+        <button class="btn btn-sm btn-outline-warning py-0 px-2 me-1" onclick="openChangeIpModal('${l.calling_station_id}')" title="${window.i18n.t('leases_btn_change_ip')}">
+          <i class="bi bi-pencil-square"></i>
+        </button>
+        <button class="btn btn-sm btn-outline-danger py-0 px-2" onclick="revokeLease('${l.calling_station_id}')" title="${window.i18n.t('leases_btn_revoke')}">
+          <i class="bi bi-trash"></i>
+        </button>
+      </td>
+    </tr>
+  `).join('');
+}
+function filterLeases() { renderLeases(); }
+function openChangeIpModal(cid) {
+  document.getElementById('changeIpStationId').value = cid;
+  document.getElementById('changeIpStationName').textContent = cid;
+  document.getElementById('newIpAddressInput').value = '';
+  new bootstrap.Modal(document.getElementById('changeIpModal')).show();
+}
+async function submitChangeIp() {
+  const cid = document.getElementById('changeIpStationId').value;
+  const newIp = document.getElementById('newIpAddressInput').value.trim();
+  try {
+    const res = await fetch(`/api/leases/${encodeURIComponent(cid)}/change-ip`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ new_ip: newIp || null })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      bootstrap.Modal.getInstance(document.getElementById('changeIpModal')).hide();
+      fetchLeases();
+    } else {
+      alert(data.message || window.i18n.t('error'));
+    }
+  } catch(e){ alert(e.message); }
+}
+async function revokeLease(cid) {
+  const confirmed = await showConfirm(window.i18n ? window.i18n.t('confirm_action') : 'Bu IP kirasını sonlandırmak istediğinize emin misiniz?');
+  if (!confirmed) return;
+  try {
+    const res = await fetch(`/api/leases/${encodeURIComponent(cid)}/revoke`, { method: 'POST' });
+    const data = await res.json();
+    if (data.ok) {
+      window.showToast('IP kirası başarıyla serbest bırakıldı.', 'success');
+      fetchLeases();
+    } else {
+      window.showToast(data.message || 'İşlem başarısız.', 'danger');
+    }
+  } catch(e){
+    window.showToast(e.message, 'danger');
+  }
+}
+function openAddLeaseModal() {
+  document.getElementById('addLeaseCid').value = '';
+  const descInp = document.getElementById('addLeaseDesc');
+  if (descInp) descInp.value = '';
+  document.getElementById('addLeaseIp').value = '';
+  new bootstrap.Modal(document.getElementById('addLeaseModal')).show();
+}
+async function submitAddLease() {
+  const cid = document.getElementById('addLeaseCid').value.trim();
+  const descInp = document.getElementById('addLeaseDesc');
+  const desc = descInp ? descInp.value.trim() : '';
+  const ip = document.getElementById('addLeaseIp').value.trim();
+  if (!cid) return;
+  try {
+    const res = await fetch('/api/leases/add', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ calling_station_id: cid, description: desc, ip: ip || null })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      bootstrap.Modal.getInstance(document.getElementById('addLeaseModal')).hide();
+      fetchLeases();
+    } else {
+      alert(data.message || window.i18n.t('error'));
+    }
+  } catch(e){ alert(e.message); }
+}
+fetchLeases();
+window.addEventListener('languageChanged', () => renderLeases());
+</script>
+{% endblock %}

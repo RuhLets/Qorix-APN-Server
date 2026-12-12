@@ -1,0 +1,381 @@
+{% extends "base.html" %}
+{% block page_title %}<span data-i18n="profiles_title">RADIUS RFC Öznitelik Profilleri (AVP Management)</span>{% endblock %}
+{% block content %}
+
+<div class="alert alert-secondary border-0 d-flex align-items-start gap-3 mb-4 p-3 rounded-3 bg-body shadow-sm">
+  <div class="text-primary fs-3 lh-1 mt-1"><i class="bi bi-info-circle-fill"></i></div>
+  <div class="small">
+    <div class="fw-bold mb-1">RADIUS RFC & APN Öznitelik Mimarisi (AVP - Attribute Value Pairs):</div>
+    <ul class="mb-0 ps-3 text-muted">
+      <li><strong>Service-Type & Framed-Protocol:</strong> APN / PPP veri oturumları için <code>Framed-User (2)</code> ve <code>PPP (1)</code> olarak iletilir.</li>
+      <li><strong>Framed-IP-Address:</strong> Cihazın IP adresi, IPAM / IP Havuzu veya Whitelist statik eşleştirmesinden dinamik olarak otomatik üretilir ve <code>Access-Accept</code> paketine eklenir.</li>
+      <li><strong>Framed-IP-Netmask:</strong> APN tünel alt ağ maskesidir (Genellikle <code>255.255.255.255</code> veya <code>255.255.255.0</code>).</li>
+      <li><strong>Fall-Through:</strong> FreeRADIUS standartlarında profil eşleştikten sonra sonraki kurallara geçiş durumunu (<code>no</code> / <code>yes</code>) kontrol eder.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="card mb-4 shadow-sm">
+  <div class="card-header bg-transparent border-0 d-flex flex-wrap align-items-center justify-content-between p-3 gap-2">
+    <div>
+      <div class="fw-semibold small" data-i18n="profiles_default_card_title">Varsayılan Reply Öznitelikleri (Default Profile)</div>
+      <div class="text-muted small" style="font-size: 0.75rem;" data-i18n="profiles_default_card_desc">Bu öznitelikler, kullanıcıya özel ayrı bir profil tanımlanmamışsa tüm başarılı (Access-Accept) bağlantılara varsayılan olarak gönderilir.</div>
+    </div>
+    <div>
+      <button class="btn btn-sm btn-outline-info" onclick="loadStandardApnDefaults()" title="Service-Type, Framed-Protocol, Netmask, Fall-Through standartlarını otomatik doldurur">
+        <i class="bi bi-magic me-1"></i> Standart APN / ISP Profilini Doldur
+      </button>
+    </div>
+  </div>
+  <div class="card-body pt-0">
+    <div class="row g-2 align-items-center mb-3">
+      <div class="col-12 col-md-5">
+        <select id="defaultRfcSelect" class="form-select form-select-sm font-mono" onchange="onRfcSelectChange('default')">
+          <option value="" data-i18n="profiles_rfc_select_default">-- Standart RFC Özniteliği Seçin --</option>
+          <optgroup label="Standart APN / PPP Temel Öznitelikleri">
+            <option value="Service-Type">Service-Type (RFC 2865 #6 - Framed-User)</option>
+            <option value="Framed-Protocol">Framed-Protocol (RFC 2865 #7 - PPP)</option>
+            <option value="Framed-IP-Address">Framed-IP-Address (RFC 2865 #8 - IP Adresi)</option>
+            <option value="Framed-IP-Netmask">Framed-IP-Netmask (RFC 2865 #9 - Alt Ağ Maskesi)</option>
+            <option value="Fall-Through">Fall-Through (FreeRADIUS Control - no/yes)</option>
+          </optgroup>
+          <optgroup label="Oturum & Ağ Yönetimi">
+            <option value="Framed-MTU">Framed-MTU (RFC 2865 #12)</option>
+            <option value="Framed-Compression">Framed-Compression (RFC 2865 #13)</option>
+            <option value="Session-Timeout">Session-Timeout (RFC 2865 #27)</option>
+            <option value="Idle-Timeout">Idle-Timeout (RFC 2865 #28)</option>
+            <option value="Termination-Action">Termination-Action (RFC 2865 #29)</option>
+            <option value="Framed-Routing">Framed-Routing (RFC 2865 #10)</option>
+            <option value="Filter-Id">Filter-Id (RFC 2865 #11)</option>
+            <option value="Class">Class (RFC 2865 #25)</option>
+            <option value="Acct-Interim-Interval">Acct-Interim-Interval (RFC 2869 #85)</option>
+            <option value="Reply-Message">Reply-Message (RFC 2865 #18)</option>
+          </optgroup>
+          <option value="CUSTOM" data-i18n="profiles_opt_custom">+ Özel (Custom) Attribute...</option>
+        </select>
+      </div>
+      <div class="col-12 col-md-3 d-none" id="defaultCustomAttrCol">
+        <input type="text" id="defaultCustomAttrKey" class="form-control form-control-sm font-mono" placeholder="Özel Attribute Adı" data-i18n-placeholder="profiles_ph_custom_attr" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true">
+      </div>
+      <div class="col-12 col-md-3">
+        <input type="text" id="defaultValueInput" class="form-control form-control-sm font-mono" placeholder="Değer giriniz" data-i18n-placeholder="profiles_ph_attr_val" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true">
+      </div>
+      <div class="col-12 col-md-1 text-end">
+        <button class="btn btn-sm btn-primary w-100" onclick="addDefaultAttrRow()" data-i18n-title="profiles_btn_add_attr" title="Attribute Ekle">
+          <i class="bi bi-plus-lg"></i>
+        </button>
+      </div>
+    </div>
+    <div id="defaultRfcHint" class="small text-info mb-3 d-none font-mono" style="font-size: 0.75rem;"></div>
+
+    <div class="table-responsive">
+      <table class="table table-sm table-hover mb-0">
+        <thead>
+          <tr>
+            <th data-i18n="profiles_th_attr_name">Attribute Name</th>
+            <th data-i18n="profiles_th_attr_value">Value</th>
+            <th class="text-end" data-i18n="actions">İşlemler</th>
+          </tr>
+        </thead>
+        <tbody id="defaultAttrsTableBody">
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card-footer bg-transparent border-0 d-flex justify-content-end p-3">
+    <button class="btn btn-sm btn-primary" onclick="saveDefaultProfile()" data-i18n="profiles_btn_save_default">
+      <i class="bi bi-save me-1"></i> Varsayılan Profili Kaydet
+    </button>
+  </div>
+</div>
+
+<div class="card mb-4 shadow-sm">
+  <div class="card-header bg-transparent border-0 d-flex align-items-center justify-content-between p-3">
+    <div>
+      <div class="fw-semibold small" data-i18n="profiles_user_card_title">Terminal / Kullanıcıya Özel Profiller</div>
+      <div class="text-muted small" style="font-size: 0.75rem;" data-i18n="profiles_user_card_desc">Belirli bir GSM numarasına veya terminale özel RADIUS Reply öznitelikleri atayın.</div>
+    </div>
+    <button class="btn btn-sm btn-outline-primary" onclick="openAddUserProfileModal()" data-i18n="profiles_btn_add_user_profile">
+      <i class="bi bi-plus-lg me-1"></i> Yeni Özel Profil Ekle
+    </button>
+  </div>
+  <div class="card-body pt-0" id="userProfilesContainer">
+    <div class="text-muted small text-center py-3" data-i18n="profiles_no_user_profiles">Özel tanımlanmış kullanıcı profili bulunmamaktadır.</div>
+  </div>
+</div>
+
+<div class="modal fade" id="addUserProfileModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form autocomplete="off" onsubmit="return false;">
+        <div class="modal-header">
+          <h5 class="modal-title font-mono small fw-bold" data-i18n="modal_add_prof_title">Yeni Özel Kullanıcı Profili Ekle</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label text-muted small" data-i18n="modal_add_prof_cid_lbl">Terminal / GSM Numarası (Calling-Station-Id)</label>
+            <input type="text" id="modalUserCid" class="form-control form-control-sm font-mono" placeholder="Örnek: 905321234567" data-i18n-placeholder="modal_add_prof_cid_ph" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label text-muted small" data-i18n="modal_add_prof_rfc_lbl">RFC Standardı Öznitelik Seçin:</label>
+            <select id="modalUserRfcSelect" class="form-select form-select-sm font-mono" onchange="onRfcSelectChange('modal')">
+              <option value="Service-Type">Service-Type (RFC 2865 #6 - Framed-User)</option>
+              <option value="Framed-Protocol">Framed-Protocol (RFC 2865 #7 - PPP)</option>
+              <option value="Framed-IP-Address">Framed-IP-Address (RFC 2865 #8 - Sabit IP)</option>
+              <option value="Framed-IP-Netmask">Framed-IP-Netmask (RFC 2865 #9)</option>
+              <option value="Framed-MTU">Framed-MTU (RFC 2865 #12)</option>
+              <option value="Session-Timeout">Session-Timeout (RFC 2865 #27)</option>
+              <option value="Idle-Timeout">Idle-Timeout (RFC 2865 #28)</option>
+              <option value="Filter-Id">Filter-Id (RFC 2865 #11)</option>
+              <option value="Fall-Through">Fall-Through (FreeRADIUS)</option>
+              <option value="CUSTOM" data-i18n="profiles_opt_custom">+ Özel (Custom) Attribute...</option>
+            </select>
+          </div>
+          <div class="mb-3 d-none" id="modalUserCustomCol">
+            <input type="text" id="modalUserCustomKey" class="form-control form-control-sm font-mono" placeholder="Özel Attribute Adı Giriniz" data-i18n-placeholder="modal_add_prof_custom_ph" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true">
+          </div>
+          <div class="mb-3">
+            <input type="text" id="modalUserVal" class="form-control form-control-sm font-mono" placeholder="Değer" data-i18n-placeholder="modal_add_prof_val_ph" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal" data-i18n="cancel">İptal</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="submitAddUserProfile()" data-i18n="add">Ekle</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let defaultProfileAttrs = {};
+let allProfiles = {};
+
+const RFC_HINTS = {
+  'Service-Type': { hint_tr: 'RADIUS servis tipi (APN terminalleri için Framed-User)', hint_en: 'RADIUS service type (Framed-User for APN terminals)', default: 'Framed-User' },
+  'Framed-Protocol': { hint_tr: 'Bağlantı protokolü (APN/GSM için standart PPP)', hint_en: 'Framing protocol (Standard PPP for APN/GSM)', default: 'PPP' },
+  'Framed-IP-Address': { hint_tr: 'Atanacak IP adresi (Varsayılanda sunucu IPAM tarafından dinamik atanır)', hint_en: 'IP address to assign (Dynamically assigned by IPAM by default)', default: '255.255.255.254' },
+  'Framed-IP-Netmask': { hint_tr: 'İstemciye atanacak alt ağ maskesi (Örn: 255.255.255.255 veya 255.255.255.0)', hint_en: 'Subnet mask for client (e.g. 255.255.255.255 or 255.255.255.0)', default: '255.255.255.255' },
+  'Fall-Through': { hint_tr: 'Sonraki profil eşleşmelerine devam edilsin mi? (no / yes)', hint_en: 'Continue to subsequent profiles? (no / yes)', default: 'no' },
+  'Framed-MTU': { hint_tr: 'Maksimum iletim birimi (MTU) bayt değeri (Örn: 1400 veya 1500)', hint_en: 'Maximum Transmission Unit in bytes (e.g. 1400 or 1500)', default: '1400' },
+  'Framed-Compression': { hint_tr: 'Sıkıştırma protokolü (1 = Van Jacobson TCP/IP)', hint_en: 'Compression protocol (1 = Van Jacobson TCP/IP)', default: '1' },
+  'Session-Timeout': { hint_tr: 'Maksimum oturum süresi saniye cinsinden (Örn: 86400 = 24 saat)', hint_en: 'Max session duration in seconds (e.g. 86400 = 24h)', default: '86400' },
+  'Idle-Timeout': { hint_tr: 'Boşta kalma zaman aşımı süresi saniye (Örn: 600)', hint_en: 'Idle timeout in seconds (e.g. 600)', default: '600' },
+  'Termination-Action': { hint_tr: 'Zaman aşımında yapılacak eylem (0 = Default, 1 = Request Re-auth)', hint_en: 'Termination action on timeout (0 = Default, 1 = Request Re-auth)', default: '1' },
+  'Framed-Routing': { hint_tr: 'Yönlendirme yöntemi (0 = Yok, 1 = Send routing packets)', hint_en: 'Routing method (0 = None, 1 = Send routing packets)', default: '0' },
+  'Filter-Id': { hint_tr: 'Güvenlik duvarı / ACL kural adı (Örn: APN-RESTRICTED-ACL)', hint_en: 'Firewall / ACL rule identifier (e.g. APN-RESTRICTED-ACL)', default: 'DEFAULT-ACL' },
+  'Class': { hint_tr: 'Muhasebe (Accounting) sınıf etiketi', hint_en: 'Accounting class tag', default: 'Default-Class' },
+  'Acct-Interim-Interval': { hint_tr: 'Ara muhasebe paket gönderme aralığı saniye (Örn: 300)', hint_en: 'Accounting interim interval in seconds (e.g. 300)', default: '300' },
+  'Reply-Message': { hint_tr: 'Kullanıcıya dönecek karşılama mesajı (Örn: Welcome to APN)', hint_en: 'Welcome banner string (e.g. Welcome to APN)', default: 'Welcome' }
+};
+
+function onRfcSelectChange(mode) {
+  const sel = document.getElementById(mode === 'default' ? 'defaultRfcSelect' : 'modalUserRfcSelect');
+  const customCol = document.getElementById(mode === 'default' ? 'defaultCustomAttrCol' : 'modalUserCustomCol');
+  const valInput = document.getElementById(mode === 'default' ? 'defaultValueInput' : 'modalUserVal');
+  const hintEl = document.getElementById('defaultRfcHint');
+
+  if (sel.value === 'CUSTOM') {
+    customCol.classList.remove('d-none');
+    if (mode === 'default') hintEl.classList.add('d-none');
+  } else {
+    customCol.classList.add('d-none');
+    const rfc = RFC_HINTS[sel.value];
+    if (rfc) {
+      if (mode === 'default') {
+        const lang = window.i18n ? window.i18n.currentLang : 'tr';
+        hintEl.textContent = lang === 'en' ? rfc.hint_en : rfc.hint_tr;
+        hintEl.classList.remove('d-none');
+      }
+      valInput.value = rfc.default;
+    }
+  }
+}
+
+function loadStandardApnDefaults() {
+  defaultProfileAttrs['Service-Type'] = 'Framed-User';
+  defaultProfileAttrs['Framed-Protocol'] = 'PPP';
+  defaultProfileAttrs['Framed-IP-Netmask'] = '255.255.255.255';
+  defaultProfileAttrs['Fall-Through'] = 'no';
+  defaultProfileAttrs['Session-Timeout'] = '86400';
+  renderDefaultProfile();
+  if (window.showToast) {
+    window.showToast('Standart APN / PPP öznitelikleri listeye eklendi. Kalıcı yapmak için "Varsayılan Profili Kaydet" butonuna basınız.', 'info');
+  }
+}
+
+async function fetchProfiles() {
+  try {
+    const res = await fetch('/api/profiles');
+    allProfiles = await res.json();
+    defaultProfileAttrs = (allProfiles.DEFAULT && allProfiles.DEFAULT.reply) || (allProfiles.default && allProfiles.default.reply) || {};
+    renderDefaultProfile();
+    renderUserProfiles();
+  } catch(e){
+    console.error('Profiller yüklenemedi:', e);
+  }
+}
+
+function renderDefaultProfile() {
+  const tbody = document.getElementById('defaultAttrsTableBody');
+  const keys = Object.keys(defaultProfileAttrs);
+  if (keys.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="3" class="text-muted small text-center py-3">Tanımlı varsayılan öznitelik bulunmamaktadır.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = keys.map(k => `
+    <tr>
+      <td class="font-mono fw-semibold text-primary">${k}</td>
+      <td class="font-mono text-body">${defaultProfileAttrs[k]}</td>
+      <td class="text-end">
+        <button class="btn btn-sm btn-outline-danger py-0 px-2" onclick="removeDefaultAttr('${k}')" title="Özniteliği Sil">
+          <i class="bi bi-trash"></i>
+        </button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function addDefaultAttrRow() {
+  const sel = document.getElementById('defaultRfcSelect').value;
+  let key = sel;
+  if (sel === 'CUSTOM') {
+    key = document.getElementById('defaultCustomAttrKey').value.trim();
+  }
+  const val = document.getElementById('defaultValueInput').value.trim();
+  if (!key || !val) {
+    if (window.showToast) window.showToast('Lütfen öznitelik adı ve değerini giriniz.', 'warning');
+    return;
+  }
+  defaultProfileAttrs[key] = val;
+  renderDefaultProfile();
+}
+
+function removeDefaultAttr(key) {
+  delete defaultProfileAttrs[key];
+  renderDefaultProfile();
+}
+
+async function saveDefaultProfile() {
+  try {
+    const res = await fetch('/api/profiles/default/reply', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ attributes: defaultProfileAttrs })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      if (window.showToast) {
+        window.showToast('Varsayılan RADIUS Reply profili başarıyla kaydedildi.', 'success');
+      }
+      fetchProfiles();
+    } else {
+      if (window.showToast) window.showToast(data.message || 'Kayıt sırasında hata oluştu.', 'danger');
+    }
+  } catch(e){
+    if (window.showToast) window.showToast(e.message, 'danger');
+  }
+}
+
+function renderUserProfiles() {
+  const container = document.getElementById('userProfilesContainer');
+  const userKeys = Object.keys(allProfiles).filter(k => k !== 'DEFAULT' && k !== 'default');
+  if (userKeys.length === 0) {
+    container.innerHTML = `<div class="text-muted small text-center py-3" data-i18n="profiles_no_user_profiles">Özel tanımlanmış kullanıcı profili bulunmamaktadır.</div>`;
+    return;
+  }
+  container.innerHTML = userKeys.map(u => {
+    const attrs = (allProfiles[u].reply || {});
+    const desc = allProfiles[u].description || '';
+    const attrKeys = Object.keys(attrs);
+    return `
+      <div class="card p-3 mb-2 bg-body border shadow-sm">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <span class="font-mono fw-bold text-primary"><i class="bi bi-phone me-2"></i>${u}</span>
+            ${desc ? `<span class="badge bg-info-subtle text-info fw-medium">${desc}</span>` : `<span class="small text-muted">-</span>`}
+          </div>
+          <button class="btn btn-sm btn-outline-danger py-0 px-2" onclick="deleteUserProfile('${u}')">
+            <i class="bi bi-trash me-1"></i> Sil
+          </button>
+        </div>
+        <div class="font-mono small d-flex flex-wrap gap-1">
+          ${attrKeys.length > 0 ? attrKeys.map(k => `<span class="badge bg-secondary-subtle text-body border me-1">${k}: <strong>${attrs[k]}</strong></span>`).join('') : '<span class="text-muted small">Özel attribute tanımlı değil</span>'}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function openAddUserProfileModal() {
+  document.getElementById('modalUserCid').value = '';
+  document.getElementById('modalUserVal').value = '';
+  onRfcSelectChange('modal');
+  new bootstrap.Modal(document.getElementById('addUserProfileModal')).show();
+}
+
+async function submitAddUserProfile() {
+  const cid = document.getElementById('modalUserCid').value.trim();
+  const sel = document.getElementById('modalUserRfcSelect').value;
+  let key = sel === 'CUSTOM' ? document.getElementById('modalUserCustomKey').value.trim() : sel;
+  const val = document.getElementById('modalUserVal').value.trim();
+  if (!cid || !key || !val) {
+    if (window.showToast) window.showToast('Lütfen tüm alanları eksiksiz doldurunuz.', 'warning');
+    return;
+  }
+  const attrs = {};
+  attrs[key] = val;
+  try {
+    const res = await fetch(`/api/profiles/${encodeURIComponent(cid)}/reply`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ attributes: attrs })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      bootstrap.Modal.getInstance(document.getElementById('addUserProfileModal')).hide();
+      if (window.showToast) window.showToast(`'${cid}' için özel profil özniteliği eklendi.`, 'success');
+      fetchProfiles();
+    } else {
+      if (window.showToast) window.showToast(data.message || 'Hata oluştu.', 'danger');
+    }
+  } catch(e){
+    if (window.showToast) window.showToast(e.message, 'danger');
+  }
+}
+
+async function deleteUserProfile(cid) {
+  const isEn = (window.i18n && window.i18n.currentLang === 'en');
+  const msg = isEn 
+    ? `Are you sure you want to delete the custom RADIUS attributes profile for <strong>${cid}</strong>?`
+    : `<strong>'${cid}'</strong> numarasına ait özel profil özniteliklerini silmek istediğinize emin misiniz?`;
+  const title = isEn ? 'Delete Profile' : 'Profili Sil';
+  const okText = isEn ? 'Yes, Delete' : 'Evet, Sil';
+  const cancelText = isEn ? 'Cancel' : 'İptal';
+
+  const confirmed = window.showConfirm 
+    ? await window.showConfirm(msg, title, okText, cancelText) 
+    : confirm(isEn ? `Delete profile for '${cid}'?` : `'${cid}' profilini silmek istediğinize emin misiniz?`);
+  if (!confirmed) return;
+  try {
+    const res = await fetch(`/api/profiles/${encodeURIComponent(cid)}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (data.ok) {
+      const succMsg = isEn ? `Profile for '${cid}' was successfully deleted.` : `'${cid}' profili başarıyla silindi.`;
+      if (window.showToast) window.showToast(succMsg, 'success');
+      fetchProfiles();
+    } else {
+      if (window.showToast) window.showToast(data.message || (isEn ? 'Deletion failed.' : 'Silme işlemi başarısız.'), 'danger');
+    }
+  } catch(e){
+    if (window.showToast) window.showToast(e.message, 'danger');
+  }
+}
+
+fetchProfiles();
+window.addEventListener('languageChanged', () => { renderDefaultProfile(); renderUserProfiles(); });
+</script>
+{% endblock %}

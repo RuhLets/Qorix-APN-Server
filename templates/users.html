@@ -1,0 +1,305 @@
+{% extends "base.html" %}
+{% block page_title %}<span data-i18n="users_title">Kullanıcı Hesapları & Yetkilendirme (RBAC)</span>{% endblock %}
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-12 col-xl-8">
+    <div class="card h-100 shadow-sm">
+      <div class="card-header bg-transparent border-0 d-flex align-items-center justify-content-between p-3">
+        <div>
+          <div class="fw-semibold small" data-i18n="users_card_title">Kayıtlı Yönetici ve Operatör Hesapları</div>
+          <div class="text-muted small" style="font-size: 0.75rem;" data-i18n="users_card_desc">Rol bazlı erişim kontrolü (RBAC) ile güvenli yönetim sağlayın.</div>
+        </div>
+        <button class="btn btn-sm btn-primary d-flex align-items-center gap-1 shadow-sm" onclick="openAddUserModal()" data-i18n="users_btn_add">
+          <i class="bi bi-person-plus-fill"></i> + Yeni Kullanıcı Ekle
+        </button>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th data-i18n="users_th_username">Kullanıcı Adı</th>
+              <th data-i18n="users_th_fullname">Ad Soyad / Açıklama</th>
+              <th data-i18n="users_th_role">Rol / Yetki</th>
+              <th data-i18n="users_th_status">Durum</th>
+              <th class="text-end" data-i18n="actions">İşlemler</th>
+            </tr>
+          </thead>
+          <tbody id="usersTableBody">
+            <tr><td colspan="5" class="text-center text-muted py-4 small">Yükleniyor...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-xl-4">
+    <div class="card p-3 h-100 shadow-sm">
+      <div class="fw-semibold small mb-2" data-i18n="users_card_roles_title">Kullanıcı Rolleri ve İzin Matrisi</div>
+      
+      <div class="mb-3 p-2 rounded-3" style="background-color: var(--bg-body); border-left: 3px solid var(--primary);">
+        <div class="fw-bold small font-mono text-primary" data-i18n="users_role_admin_name">Admin (Tam Yetki)</div>
+        <div class="small text-muted" style="font-size: 0.75rem;" data-i18n="users_role_admin_desc">Tüm sistem ayarları, kullanıcı yönetimi, IP havuzu ekleme/silme ve yedekleme dahil tam kontrole sahiptir.</div>
+      </div>
+
+      <div class="mb-3 p-2 rounded-3" style="background-color: var(--bg-body); border-left: 3px solid var(--info);">
+        <div class="fw-bold small font-mono text-info" data-i18n="users_role_operator_name">Operatör (Yönetici)</div>
+        <div class="small text-muted" style="font-size: 0.75rem;" data-i18n="users_role_operator_desc">IP kiraları atayabilir, yetkili terminal listesini güncelleyebilir ve profilleri düzenleyebilir.</div>
+      </div>
+
+      <div class="mb-3 p-2 rounded-3" style="background-color: var(--bg-body); border-left: 3px solid var(--warning);">
+        <div class="fw-bold small font-mono text-warning" data-i18n="users_role_auditor_name">Denetçi (Auditor)</div>
+        <div class="small text-muted" style="font-size: 0.75rem;" data-i18n="users_role_auditor_desc">Yalnızca denetim izi (audit logs), canlı AAA kayıtları ve istatistikleri okuma/indirme yetkisine sahiptir.</div>
+      </div>
+
+      <div class="p-2 rounded-3" style="background-color: var(--bg-body); border-left: 3px solid var(--text-muted);">
+        <div class="fw-bold small font-mono text-muted" data-i18n="users_role_viewer_name">İzleyici (Viewer)</div>
+        <div class="small text-muted" style="font-size: 0.75rem;" data-i18n="users_role_viewer_desc">Sadece paneli ve kiraları salt-okunur (read-only) görüntüleyebilir.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="addUserModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form autocomplete="off" onsubmit="return false;">
+        <div class="modal-header">
+          <h5 class="modal-title font-mono small fw-bold" data-i18n="modal_add_user_title">Yeni Kullanıcı Hesabı Ekle</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label text-muted small fw-medium" data-i18n="modal_add_user_name_lbl">Kullanıcı Adı</label>
+            <input type="text" id="newUsername" class="form-control form-control-sm font-mono" placeholder="Örnek: op_ahmet" data-i18n-placeholder="modal_add_user_name_ph" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label text-muted small fw-medium" data-i18n="modal_add_user_fullname_lbl">Ad Soyad / Unvan (İsteğe Bağlı)</label>
+            <input type="text" id="newFullName" class="form-control form-control-sm" placeholder="Örnek: Ahmet Yılmaz" data-i18n-placeholder="modal_add_user_fullname_ph" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true">
+          </div>
+          <div class="mb-3">
+            <label class="form-label text-muted small fw-medium" data-i18n="modal_add_user_pass_lbl">İlk Şifre</label>
+            <input type="password" id="newUserPass" class="form-control form-control-sm font-mono" placeholder="En az 6 karakterli şifre" data-i18n-placeholder="modal_add_user_pass_ph" autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label text-muted small fw-medium" data-i18n="modal_add_user_role_lbl">Kullanıcı Rolü</label>
+            <select id="newUserRole" class="form-select form-select-sm font-mono">
+              <option value="operator" selected data-i18n="users_role_operator_name">Operatör (Yönetici)</option>
+              <option value="admin" data-i18n="users_role_admin_name">Admin (Tam Yetki)</option>
+              <option value="auditor" data-i18n="users_role_auditor_name">Denetçi (Auditor)</option>
+              <option value="viewer" data-i18n="users_role_viewer_name">İzleyici (Viewer)</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal" data-i18n="cancel">İptal</button>
+          <button type="button" class="btn btn-primary btn-sm px-3" onclick="submitAddUser()" data-i18n="modal_add_user_btn">
+            <i class="bi bi-check-lg me-1"></i> Kullanıcıyı Ekle
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="adminResetUserPassModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <form autocomplete="off" onsubmit="return false;">
+        <div class="modal-header">
+          <h6 class="modal-title font-mono fw-bold" data-i18n="modal_reset_user_pass_title">Kullanıcı Şifresi Sıfırla</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="small text-muted mb-2"><span data-i18n="modal_reset_user_lbl">Kullanıcı:</span> <strong id="resetTargetUser" class="text-primary font-mono"></strong></p>
+          <div class="mb-3">
+            <label class="form-label text-muted small fw-medium" data-i18n="modal_reset_user_newpass_lbl">Yeni Şifre</label>
+            <input type="password" id="adminNewUserPass" class="form-control form-control-sm font-mono" placeholder="En az 6 karakter" data-i18n-placeholder="modal_reset_user_newpass_ph" autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal" data-i18n="cancel">İptal</button>
+          <button type="button" class="btn btn-warning btn-sm fw-semibold" onclick="submitAdminResetPassword()" data-i18n="modal_reset_user_btn">Şifreyi Güncelle</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let usersList = [];
+let targetResetUsername = '';
+
+async function fetchUsers() {
+  try {
+    const res = await fetch('/api/users');
+    const data = await res.json();
+    usersList = Array.isArray(data) ? data : (data.users || []);
+    renderUsers();
+  } catch(e){
+    console.error('Kullanıcılar yüklenemedi:', e);
+  }
+}
+
+function renderUsers() {
+  const tbody = document.getElementById('usersTableBody');
+  if (!usersList || usersList.length === 0) {
+    const noUsersMsg = window.i18n ? window.i18n.t('users_no_users') : 'Kayıtlı kullanıcı hesabı bulunmamaktadır.';
+    tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-4 small">${noUsersMsg}</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = usersList.map(u => {
+    let roleClass = 'info';
+    let roleKey = 'users_role_operator_badge';
+    if (u.role === 'admin') {
+      roleClass = 'primary';
+      roleKey = 'users_role_admin_badge';
+    } else if (u.role === 'auditor') {
+      roleClass = 'warning';
+      roleKey = 'users_role_auditor_badge';
+    } else if (u.role === 'viewer') {
+      roleClass = 'secondary';
+      roleKey = 'users_role_viewer_badge';
+    }
+    const i18n = window.i18n;
+    const roleText = i18n ? i18n.t(roleKey) : roleKey;
+    const activeText = i18n ? i18n.t('users_status_active') : 'Aktif';
+    const resetTitle = i18n ? i18n.t('users_btn_reset_pass') : 'Şifre Sıfırla';
+    const deleteTitle = i18n ? i18n.t('users_btn_delete') : 'Kullanıcıyı Sil';
+
+    return `
+      <tr>
+        <td class="font-mono fw-bold">
+          <i class="bi bi-person-circle text-${roleClass} me-2"></i>${u.username}
+        </td>
+        <td class="small text-muted">${u.full_name || '-'}</td>
+        <td>
+          <span class="badge bg-${roleClass}-subtle text-${roleClass} border border-${roleClass}-subtle font-mono">
+            ${roleText}
+          </span>
+        </td>
+        <td><span class="badge bg-success-subtle text-success border border-success-subtle font-mono">${activeText}</span></td>
+        <td class="text-end">
+          <div class="btn-group btn-group-sm">
+            <button class="btn btn-outline-warning py-0 px-2" onclick="openAdminResetPass('${u.username}')" title="${resetTitle}">
+              <i class="bi bi-key-fill"></i>
+            </button>
+            <button class="btn btn-outline-danger py-0 px-2" onclick="deleteUser('${u.username}')" ${u.username === 'admin' ? 'disabled' : ''} title="${deleteTitle}">
+              <i class="bi bi-trash"></i>
+            </button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function openAddUserModal() {
+  document.getElementById('newUsername').value = '';
+  document.getElementById('newFullName').value = '';
+  document.getElementById('newUserPass').value = '';
+  document.getElementById('newUserRole').value = 'operator';
+  new bootstrap.Modal(document.getElementById('addUserModal')).show();
+}
+
+async function submitAddUser() {
+  const isEn = (window.i18n && window.i18n.currentLang === 'en');
+  const un = document.getElementById('newUsername').value.trim();
+  const fn = document.getElementById('newFullName').value.trim();
+  const pw = document.getElementById('newUserPass').value;
+  const rl = document.getElementById('newUserRole').value;
+  
+  if (!un || !pw) {
+    if (window.showToast) window.showToast(isEn ? 'Please enter username and password.' : 'Lütfen kullanıcı adı ve şifre giriniz.', 'warning');
+    return;
+  }
+  if (pw.length < 6) {
+    if (window.showToast) window.showToast(isEn ? 'Password must be at least 6 characters long.' : 'Şifre en az 6 karakter olmalıdır.', 'warning');
+    return;
+  }
+  
+  try {
+    const res = await fetch('/api/users/add', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ username: un, full_name: fn, password: pw, role: rl })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      bootstrap.Modal.getInstance(document.getElementById('addUserModal')).hide();
+      if (window.showToast) window.showToast(data.message || (isEn ? `User '${un}' added successfully.` : `'${un}' kullanıcısı başarıyla eklendi.`), 'success');
+      fetchUsers();
+    } else {
+      if (window.showToast) window.showToast(data.message || (isEn ? 'Failed to add user.' : 'Kullanıcı eklenemedi.'), 'danger');
+    }
+  } catch(e){
+    if (window.showToast) window.showToast(e.message, 'danger');
+  }
+}
+
+function openAdminResetPass(un) {
+  targetResetUsername = un;
+  document.getElementById('resetTargetUser').textContent = un;
+  document.getElementById('adminNewUserPass').value = '';
+  new bootstrap.Modal(document.getElementById('adminResetUserPassModal')).show();
+}
+
+async function submitAdminResetPassword() {
+  const isEn = (window.i18n && window.i18n.currentLang === 'en');
+  const newPass = document.getElementById('adminNewUserPass').value;
+  if (!newPass || newPass.length < 6) {
+    if (window.showToast) window.showToast(isEn ? 'Password must be at least 6 characters long.' : 'Şifre en az 6 karakter olmalıdır.', 'warning');
+    return;
+  }
+  try {
+    const res = await fetch(`/api/settings/users/${encodeURIComponent(targetResetUsername)}/reset-password`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ new_password: newPass })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      bootstrap.Modal.getInstance(document.getElementById('adminResetUserPassModal')).hide();
+      if (window.showToast) window.showToast(isEn ? `Password for user '${targetResetUsername}' reset successfully.` : `'${targetResetUsername}' kullanıcısının şifresi başarıyla sıfırlandı.`, 'success');
+    } else {
+      if (window.showToast) window.showToast(data.message || (isEn ? 'Failed to reset password.' : 'Şifre sıfırlanamadı.'), 'danger');
+    }
+  } catch(e){
+    if (window.showToast) window.showToast(e.message, 'danger');
+  }
+}
+
+async function deleteUser(un) {
+  const isEn = (window.i18n && window.i18n.currentLang === 'en');
+  const msg = isEn 
+    ? `Are you sure you want to permanently delete user <strong>${un}</strong>?`
+    : `<strong>'${un}'</strong> kullanıcısını sistemden tamamen silmek istediğinize emin misiniz?`;
+  const title = isEn ? 'Delete User' : 'Kullanıcıyı Sil';
+  const okText = isEn ? 'Yes, Delete' : 'Evet, Sil';
+  const cancelText = isEn ? 'Cancel' : 'İptal';
+
+  const confirmed = window.showConfirm 
+    ? await window.showConfirm(msg, title, okText, cancelText) 
+    : confirm(isEn ? `Delete user '${un}'?` : `'${un}' kullanıcısını silmek istediğinize emin misiniz?`);
+  if (!confirmed) return;
+  try {
+    const res = await fetch(`/api/users/${encodeURIComponent(un)}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (data.ok) {
+      const toastMsg = isEn ? `User '${un}' was successfully deleted.` : `'${un}' kullanıcısı başarıyla silindi.`;
+      if (window.showToast) window.showToast(toastMsg, 'success');
+      fetchUsers();
+    } else {
+      if (window.showToast) window.showToast(data.message || (isEn ? 'Deletion failed.' : 'Silme işlemi başarısız.'), 'danger');
+    }
+  } catch(e){
+    if (window.showToast) window.showToast(e.message, 'danger');
+  }
+}
+
+fetchUsers();
+window.addEventListener('languageChanged', () => renderUsers());
+</script>
+{% endblock %}

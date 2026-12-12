@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    (function() {
+      try {
+        var t = localStorage.getItem('pyradius_theme') || 'dark';
+        document.documentElement.setAttribute('data-theme', t);
+      } catch(e) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    })();
+  </script>
+  <title>{% block title %}{{ branding.app_title_main if branding else 'PYRADIUS AAA SYSTEM' }}{% endblock %}</title>
+  {% if branding and branding.app_favicon_url %}
+  <link rel="icon" href="{{ branding.app_favicon_url }}">
+  {% endif %}
+  <link href="/static/vendor/bootstrap/bootstrap.min.css" rel="stylesheet">
+  <link href="/static/vendor/bootstrap-icons/bootstrap-icons.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --bg-body: #0b0f19;
+      --bg-card: #111827;
+      --bg-card-hover: #1f2937;
+      --bg-sidebar: #0e1424;
+      --border-color: #1f293d;
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --info: #06b6d4;
+      --font-main: 'Inter', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    [data-theme="light"] {
+      --bg-body: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --bg-sidebar: #ffffff;
+      --border-color: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #059669;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --info: #0284c7;
+    }
+
+    /* Core Layout & Typography */
+    body {
+      background-color: var(--bg-body);
+      color: var(--text-main);
+      font-family: var(--font-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      margin: 0;
+      overflow-x: hidden;
+    }
+
+    .text-main { color: var(--text-main) !important; }
+    .text-muted { color: var(--text-muted) !important; }
+    .font-mono { font-family: var(--font-mono); }
+    
+    h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
+      color: var(--text-main);
+    }
+
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+      color: var(--text-main);
+    }
+
+    .sidebar {
+      width: 270px;
+      background-color: var(--bg-sidebar);
+      border-right: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      transition: all 0.2s ease;
+    }
+
+    .sidebar-brand {
+      padding: 1.25rem 1.25rem 1rem 1.25rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .nav-section-title {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      padding: 0.75rem 1.25rem 0.25rem;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.65rem 1.25rem;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      font-weight: 500;
+      border-radius: 8px;
+      margin: 0.15rem 0.6rem;
+      transition: all 0.15s ease;
+      text-decoration: none;
+    }
+
+    .nav-link:hover {
+      color: var(--text-main);
+      background-color: var(--bg-card-hover);
+    }
+
+    .nav-link.active {
+      color: #ffffff !important;
+      background-color: var(--primary) !important;
+      font-weight: 600;
+    }
+
+    .topbar {
+      height: 62px;
+      background-color: var(--bg-sidebar);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 1.5rem;
+      flex-shrink: 0;
+      color: var(--text-main);
+    }
+
+    .main-content {
+      flex: 1;
+      padding: 1.5rem;
+      overflow-y: auto;
+      color: var(--text-main);
+    }
+
+    .badge-status-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--success);
+      margin-right: 6px;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    /* COMPLETE FIX FOR BOOTSTRAP 5 TABLE BACKGROUNDS */
+    .table {
+      --bs-table-bg: transparent !important;
+      --bs-table-accent-bg: transparent !important;
+      --bs-table-striped-bg: transparent !important;
+      --bs-table-active-bg: rgba(255, 255, 255, 0.04) !important;
+      --bs-table-hover-bg: var(--bg-card-hover) !important;
+      --bs-table-hover-color: var(--text-main) !important;
+      color: var(--text-main) !important;
+      background-color: transparent !important;
+      border-color: var(--border-color) !important;
+      margin-bottom: 0;
+    }
+
+    .table > :not(caption) > * > * {
+      background-color: transparent !important;
+      color: var(--text-main) !important;
+      border-bottom-color: var(--border-color) !important;
+      box-shadow: none !important;
+    }
+
+    .table thead th {
+      background-color: var(--bg-card-hover) !important;
+      color: var(--text-muted) !important;
+      border-bottom: 1px solid var(--border-color) !important;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 600;
+    }
+
+    .table-hover tbody tr:hover > * {
+      background-color: var(--bg-card-hover) !important;
+      color: var(--text-main) !important;
+    }
+
+    .table-responsive {
+      background-color: transparent !important;
+      border-color: var(--border-color) !important;
+    }
+
+    /* Form Controls */
+    .form-control, .form-select {
+      background-color: var(--bg-card);
+      border-color: var(--border-color);
+      color: var(--text-main);
+      border-radius: 8px;
+    }
+
+    .form-control::placeholder {
+      color: var(--text-muted);
+      opacity: 0.65;
+    }
+
+    .form-control:focus, .form-select:focus {
+      background-color: var(--bg-card);
+      border-color: var(--primary);
+      color: var(--text-main);
+      box-shadow: 0 0 0 0.25rem rgba(59, 130, 246, 0.25);
+    }
+
+    .form-control:disabled, .form-control[readonly] {
+      background-color: var(--bg-body);
+      color: var(--text-muted);
+      border-color: var(--border-color);
+    }
+
+    .input-group-text {
+      background-color: var(--bg-card);
+      border-color: var(--border-color);
+      color: var(--text-muted);
+    }
+
+    /* Modals */
+    .modal-content {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      border-radius: 12px;
+    }
+
+    .modal-header, .modal-footer {
+      border-color: var(--border-color);
+      color: var(--text-main);
+    }
+
+    /* Buttons */
+    .btn-outline-theme {
+      color: var(--text-muted);
+      border-color: var(--border-color);
+    }
+
+    .btn-outline-theme:hover {
+      color: var(--text-main);
+      background-color: var(--bg-card-hover);
+      border-color: var(--border-color);
+    }
+
+    .cursor-pointer { cursor: pointer; }
+
+    /* DARK THEME EXPLICIT OVERRIDES */
+    [data-theme="dark"] body { color: #f3f4f6; background-color: #0b0f19; }
+    [data-theme="dark"] .card { background-color: #111827; color: #f3f4f6; border-color: #1f293d; }
+    [data-theme="dark"] .bg-body { background-color: #0b0f19 !important; color: #f3f4f6 !important; }
+    [data-theme="dark"] .bg-card { background-color: #111827 !important; color: #f3f4f6 !important; }
+    [data-theme="dark"] .text-dark { color: #f3f4f6 !important; }
+    [data-theme="dark"] strong, [data-theme="dark"] b { color: #ffffff !important; }
+    [data-theme="dark"] input, [data-theme="dark"] select, [data-theme="dark"] textarea {
+      color: #f3f4f6 !important;
+      background-color: #111827 !important;
+      border-color: #1f293d !important;
+    }
+    [data-theme="dark"] .form-label { color: #9ca3af !important; }
+    [data-theme="dark"] .border { border-color: #1f293d !important; }
+    [data-theme="dark"] .border-top, [data-theme="dark"] .border-bottom, [data-theme="dark"] .border-start, [data-theme="dark"] .border-end {
+      border-color: #1f293d !important;
+    }
+    [data-theme="dark"] .dropdown-menu {
+      background-color: #111827 !important;
+      border-color: #1f293d !important;
+      color: #f3f4f6 !important;
+    }
+    [data-theme="dark"] .dropdown-item {
+      color: #f3f4f6 !important;
+    }
+    [data-theme="dark"] .dropdown-item:hover {
+      background-color: #1f2937 !important;
+      color: #ffffff !important;
+    }
+    [data-theme="dark"] .bg-primary-subtle {
+      background-color: rgba(59, 130, 246, 0.15) !important;
+      color: #60a5fa !important;
+    }
+    [data-theme="dark"] .bg-success-subtle {
+      background-color: rgba(16, 185, 129, 0.15) !important;
+      color: #34d399 !important;
+    }
+    [data-theme="dark"] .bg-danger-subtle {
+      background-color: rgba(239, 68, 68, 0.15) !important;
+      color: #f87171 !important;
+    }
+    [data-theme="dark"] .bg-warning-subtle {
+      background-color: rgba(245, 158, 11, 0.15) !important;
+      color: #fbbf24 !important;
+    }
+    [data-theme="dark"] .bg-info-subtle {
+      background-color: rgba(6, 182, 212, 0.15) !important;
+      color: #38bdf8 !important;
+    }
+    [data-theme="dark"] .bg-secondary-subtle {
+      background-color: rgba(156, 163, 175, 0.15) !important;
+      color: #9ca3af !important;
+    }
+    [data-theme="dark"] .alert-info {
+      background-color: rgba(6, 182, 212, 0.1) !important;
+      border-color: rgba(6, 182, 212, 0.25) !important;
+      color: #38bdf8 !important;
+    }
+    [data-theme="dark"] .alert-danger {
+      background-color: rgba(239, 68, 68, 0.1) !important;
+      border-color: rgba(239, 68, 68, 0.25) !important;
+      color: #f87171 !important;
+    }
+
+    /* LIGHT THEME EXPLICIT OVERRIDES */
+    [data-theme="light"] body { color: #0f172a; background-color: #f8fafc; }
+    [data-theme="light"] .card { background-color: #ffffff; color: #0f172a; border-color: #e2e8f0; }
+    [data-theme="light"] strong, [data-theme="light"] b { color: #0f172a !important; }
+    [data-theme="light"] .bg-body { background-color: #f8fafc !important; color: #0f172a !important; }
+    [data-theme="light"] .bg-card { background-color: #ffffff !important; color: #0f172a !important; }
+    [data-theme="light"] input, [data-theme="light"] select, [data-theme="light"] textarea {
+      color: #0f172a !important;
+      background-color: #ffffff !important;
+      border-color: #e2e8f0 !important;
+    }
+    [data-theme="light"] .border { border-color: #e2e8f0 !important; }
+    [data-theme="light"] .border-top, [data-theme="light"] .border-bottom, [data-theme="light"] .border-start, [data-theme="light"] .border-end {
+      border-color: #e2e8f0 !important;
+    }
+    [data-theme="light"] .text-white { color: #0f172a !important; }
+    [data-theme="light"] .bg-dark { background-color: #f1f5f9 !important; color: #0f172a !important; }
+    [data-theme="light"] .border-secondary { border-color: #cbd5e1 !important; }
+
+    /* Fix Bootstrap form-switch toggle invisible in light theme */
+    [data-theme="light"] .form-check-input[type="checkbox"] {
+      background-color: #cbd5e1 !important;
+      border-color: #94a3b8 !important;
+    }
+    [data-theme="light"] .form-check-input[type="checkbox"]:checked {
+      background-color: #2563eb !important;
+      border-color: #2563eb !important;
+    }
+    [data-theme="light"] .form-switch .form-check-input {
+      background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23ffffff'/%3e%3c/svg%3e") !important;
+    }
+    [data-theme="light"] .form-switch .form-check-input:checked {
+      background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23ffffff'/%3e%3c/svg%3e") !important;
+    }
+  </style>
+  <style id="anti-flash-style">
+    body { opacity: 0 !important; }
+  </style>
+</head>
+<body>
+  <script>
+    // Show body immediately after theme is confirmed applied (1 animation frame later)
+    var _af = document.getElementById('anti-flash-style');
+    if (_af) _af.remove();
+  </script>
+<div class="d-flex" style="min-height: 100vh;">
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="d-flex align-items-center gap-3">
+        {% if branding and branding.app_logo_url %}
+          <img src="{{ branding.app_logo_url }}" alt="Logo" style="height: 38px; max-width: 44px; object-fit: contain;">
+        {% else %}
+          <div class="d-flex align-items-center justify-content-center rounded-3 bg-primary text-white" style="width: 40px; height: 40px; font-size: 1.25rem;">
+            <i class="bi {{ branding.app_icon if branding and branding.app_icon else 'bi-shield-shaded' }}"></i>
+          </div>
+        {% endif %}
+        <div class="overflow-hidden">
+          <div class="fw-bold text-truncate" style="font-size: 0.95rem; letter-spacing: -0.02em;">
+            {{ branding.app_title_main if branding and branding.app_title_main else 'PYRADIUS AAA SYSTEM' }}
+          </div>
+          <div class="text-primary small fw-semibold text-truncate" style="font-size: 0.72rem;">
+            {{ branding.app_title_sub if branding and branding.app_title_sub else 'Enterprise Server' }}
+          </div>
+          <div class="text-muted small text-truncate" style="font-size: 0.68rem;">
+            {{ branding.app_subtitle if branding else 'APN / RADIUS AAA Portal' }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex-grow-1 py-2 overflow-y-auto">
+      <div class="nav-section-title" data-i18n="nav_monitoring">GENEL BAKIŞ & İZLEME</div>
+      <a href="/" class="nav-link {% if active_page == 'dashboard' %}active{% endif %}">
+        <i class="bi bi-grid-1x2-fill"></i>
+        <span data-i18n="nav_dashboard">Dashboard</span>
+      </a>
+
+      {% if is_operator %}
+      <a href="/leases" class="nav-link {% if active_page == 'leases' %}active{% endif %}">
+        <i class="bi bi-hdd-network-fill"></i>
+        <span data-i18n="nav_leases">IP Kiraları & Atamalar</span>
+      </a>
+      <a href="/pools" class="nav-link {% if active_page == 'pools' %}active{% endif %}">
+        <i class="bi bi-diagram-3-fill"></i>
+        <span data-i18n="nav_pools">IP Havuz Yönetimi</span>
+      </a>
+      <a href="/whitelist" class="nav-link {% if active_page == 'whitelist' %}active{% endif %}">
+        <i class="bi bi-shield-check"></i>
+        <span data-i18n="nav_whitelist">Yetkili GSM / Terminal</span>
+      </a>
+      <a href="/profiles" class="nav-link {% if active_page == 'profiles' %}active{% endif %}">
+        <i class="bi bi-sliders"></i>
+        <span data-i18n="nav_profiles">Öznitelik Profilleri</span>
+      </a>
+      <a href="/nas" class="nav-link {% if active_page == 'nas' %}active{% endif %}">
+        <i class="bi bi-router-fill"></i>
+        <span data-i18n="nav_nas">NAS Cihazları</span>
+      </a>
+      {% endif %}
+
+      <a href="/logs" class="nav-link {% if active_page == 'logs' %}active{% endif %}">
+        <i class="bi bi-terminal-fill"></i>
+        <span data-i18n="nav_logs">Canlı AAA Kayıtları</span>
+      </a>
+      <a href="/audit" class="nav-link {% if active_page == 'audit' %}active{% endif %}">
+        <i class="bi bi-journal-text"></i>
+        <span data-i18n="nav_audit">Denetim İzi (Audit Trail)</span>
+      </a>
+
+      {% if is_admin %}
+      <div class="nav-section-title mt-3" data-i18n="nav_settings_section">SİSTEM AYARLARI</div>
+      <a href="/settings" class="nav-link {% if active_page == 'settings' %}active{% endif %}">
+        <i class="bi bi-gear-wide-connected"></i>
+        <span data-i18n="nav_settings">Sistem & RADIUS</span>
+      </a>
+      <a href="/users" class="nav-link {% if active_page == 'users' %}active{% endif %}">
+        <i class="bi bi-people-fill"></i>
+        <span data-i18n="nav_users">Kullanıcı Yönetimi</span>
+      </a>
+      <a href="/integrations" class="nav-link {% if active_page == 'integrations' %}active{% endif %}">
+        <i class="bi bi-broadcast-pin"></i>
+        <span data-i18n="nav_integrations">SIEM & Syslog</span>
+      </a>
+      <a href="/branding" class="nav-link {% if active_page == 'branding' %}active{% endif %}">
+        <i class="bi bi-palette-fill"></i>
+        <span data-i18n="nav_branding">Arayüz & Görsel Kimlik</span>
+      </a>
+      {% endif %}
+    </div>
+
+    <div class="p-3 border-top" style="border-color: var(--border-color) !important;">
+      <div class="d-flex align-items-center justify-content-between">
+        <div class="d-flex align-items-center small">
+          <span class="badge-status-dot"></span>
+          <span class="text-muted" style="font-size: 0.78rem;" data-i18n="status_running">RADIUS Aktif • UDP 1812</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="d-flex flex-column flex-grow-1 overflow-hidden">
+    <header class="topbar">
+      <div class="d-flex align-items-center gap-2">
+        <button class="btn btn-sm btn-outline-theme d-md-none" id="sidebarToggle">
+          <i class="bi bi-list"></i>
+        </button>
+        <div class="fw-semibold text-truncate" style="font-size: 0.95rem;">
+          {% block page_title %}{% endblock %}
+        </div>
+      </div>
+
+      <div class="d-flex align-items-center gap-3">
+        <button class="btn btn-sm btn-outline-theme d-flex align-items-center gap-2 px-2 py-1" id="langToggleBtn" onclick="window.i18n.toggle()" title="Dili Değiştir / Switch Language" data-i18n-title="lang_switch">
+          <i class="bi bi-translate text-primary"></i>
+          <span id="currentLangText" class="fw-bold font-mono small">TR</span>
+        </button>
+
+        <button class="btn btn-sm btn-outline-theme d-flex align-items-center justify-content-center p-2" id="themeToggleBtn" onclick="toggleTheme()" title="Aydınlık / Karanlık Tema" data-i18n-title="theme_toggle" style="width: 32px; height: 32px;">
+          <i class="bi bi-sun-fill" id="themeIcon"></i>
+        </button>
+
+        <div class="dropdown">
+          <button class="btn btn-sm btn-outline-theme d-flex align-items-center gap-2 py-1 px-2 dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold font-mono" style="width: 26px; height: 26px; font-size: 0.75rem;">
+              {{ session.user[0]|upper if session.user else 'A' }}
+            </div>
+            <span class="small fw-semibold">{{ session.user or 'admin' }}</span>
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-mono" style="font-size: 0.65rem;" data-i18n="user_role_{{ session.role or 'admin' }}">
+              {{ (session.role or 'admin')|upper }}
+            </span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end shadow-lg" style="background-color: var(--bg-card); border-color: var(--border-color); color: var(--text-main);">
+            <li><h6 class="dropdown-header text-muted font-mono" style="font-size: 0.75rem;">{{ session.user or 'admin' }} ({{ session.role or 'admin' }})</h6></li>
+            <li>
+              <a class="dropdown-item d-flex align-items-center gap-2 small cursor-pointer" onclick="openChangePasswordModal()" style="color: var(--text-main);">
+                <i class="bi bi-key-fill text-warning"></i>
+                <span data-i18n="change_password">Şifre Değiştir</span>
+              </a>
+            </li>
+            <li><hr class="dropdown-divider" style="border-color: var(--border-color);"></li>
+            <li>
+              <a class="dropdown-item d-flex align-items-center gap-2 small text-danger" href="/logout">
+                <i class="bi bi-box-arrow-right"></i>
+                <span data-i18n="secure_logout">Güvenli Çıkış</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+<div class="modal fade" id="changePasswordModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <form autocomplete="off" onsubmit="return false;" id="changePasswordForm">
+        <input type="text" name="fake_user_trap" style="position:absolute;opacity:0;height:0;width:0;pointer-events:none;" autocomplete="username" tabindex="-1" aria-hidden="true">
+        <input type="password" name="fake_pass_trap" style="position:absolute;opacity:0;height:0;width:0;pointer-events:none;" autocomplete="current-password" tabindex="-1" aria-hidden="true">
+        <div class="modal-header">
+          <h5 class="modal-title font-mono small fw-bold" data-i18n="modal_change_pass_title">Kullanıcı Şifresi Değiştir</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label text-muted small" data-i18n="lbl_current_pass">Mevcut Şifreniz</label>
+            <input type="password" id="modalCurrentPass" class="form-control form-control-sm font-mono" placeholder="Mevcut şifrenizi girin" data-i18n-placeholder="ph_current_pass" autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false">
+          </div>
+          <div class="mb-3">
+            <label class="form-label text-muted small" data-i18n="lbl_new_pass">Yeni Şifre</label>
+            <input type="password" id="modalNewPass" class="form-control form-control-sm font-mono" placeholder="Yeni şifrenizi girin" data-i18n-placeholder="ph_new_pass" autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false">
+          </div>
+          <div class="mb-2">
+            <label class="form-label text-muted small" data-i18n="lbl_new_pass_confirm">Yeni Şifre Tekrar</label>
+            <input type="password" id="modalNewPassConfirm" class="form-control form-control-sm font-mono" placeholder="Yeni şifrenizi tekrar girin" data-i18n-placeholder="ph_new_pass_confirm" autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false">
+          </div>
+          <div id="modalPassAlert" class="alert alert-danger py-1 px-2 small d-none mt-3"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal" data-i18n="cancel">İptal</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="submitPasswordChange()" data-i18n="btn_update_pass">Şifremi Güncelle</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 100000;">
+  <div id="globalToast" class="toast align-items-center text-white border-0 shadow-lg rounded-3" role="alert" aria-live="assertive" aria-atomic="true">
+    <div class="d-flex p-2">
+      <div class="toast-body d-flex align-items-center gap-2 py-1" id="globalToastBody">
+        <i id="globalToastIcon" class="bi bi-info-circle-fill fs-5"></i>
+        <span id="globalToastMessage" class="small fw-semibold"></span>
+      </div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="globalConfirmModal" tabindex="-1" aria-hidden="true" style="z-index: 99999;">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content shadow-lg rounded-3" style="background-color: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-color) !important;">
+      <div class="modal-header border-0 pb-0">
+        <h6 class="modal-title font-mono fw-bold d-flex align-items-center gap-2" id="globalConfirmTitle">
+          <i class="bi bi-exclamation-triangle-fill text-warning"></i>
+          <span>İşlem Onayı</span>
+        </h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body py-3 small text-muted" id="globalConfirmMessage">
+        Bu işlemi gerçekleştirmek istediğinize emin misiniz?
+      </div>
+      <div class="modal-footer border-0 pt-0">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal" id="globalConfirmCancelBtn">İptal</button>
+        <button type="button" class="btn btn-danger btn-sm px-3 fw-semibold" id="globalConfirmOkBtn">Evet, Onayla</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/static/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+<script src="/static/js/i18n.js"></script>
+
+<script>
+  // Modern Global Toast Pop-up Engine
+  window.showToast = function(message, type = 'info', duration = 4000) {
+    if (!message) return;
+    const toastEl = document.getElementById('globalToast');
+    const toastMsg = document.getElementById('globalToastMessage');
+    const toastIcon = document.getElementById('globalToastIcon');
+    if (!toastEl || !toastMsg) return;
+
+    const t = (type || 'info').toLowerCase();
+    let bgClass = 'bg-primary';
+    let iconClass = 'bi bi-info-circle-fill';
+
+    if (t === 'success' || message.toLowerCase().includes('başarı') || message.toLowerCase().includes('success') || message.toLowerCase().includes('güncellendi')) {
+      bgClass = 'bg-success';
+      iconClass = 'bi bi-check-circle-fill';
+    } else if (t === 'error' || t === 'danger' || message.toLowerCase().includes('hata') || message.toLowerCase().includes('error') || message.toLowerCase().includes('geçersiz') || message.toLowerCase().includes('silindi')) {
+      bgClass = 'bg-danger';
+      iconClass = 'bi bi-exclamation-octagon-fill';
+    } else if (t === 'warning' || message.toLowerCase().includes('uyarı') || message.toLowerCase().includes('warning') || message.toLowerCase().includes('dikkat')) {
+      bgClass = 'bg-warning text-dark';
+      iconClass = 'bi bi-exclamation-triangle-fill text-dark';
+    }
+
+    toastEl.className = `toast align-items-center text-white ${bgClass} border-0 shadow-lg rounded-3`;
+    if (t === 'warning') toastEl.classList.remove('text-white');
+    toastIcon.className = `${iconClass} fs-5`;
+    toastMsg.innerHTML = message;
+
+    const bsToast = bootstrap.Toast.getOrCreateInstance(toastEl, { delay: duration });
+    bsToast.show();
+  };
+
+  // Override browser native window.alert with modern popup toast!
+  window.alert = function(msg) {
+    let type = 'info';
+    const m = String(msg || '');
+    if (m.toLowerCase().includes('başarı') || m.toLowerCase().includes('success') || m.toLowerCase().includes('tamam') || m.toLowerCase().includes('kaydedildi') || m.toLowerCase().includes('güncellendi')) {
+      type = 'success';
+    } else if (m.toLowerCase().includes('hata') || m.toLowerCase().includes('error') || m.toLowerCase().includes('geçersiz') || m.toLowerCase().includes('zorunlu') || m.toLowerCase().includes('silindi')) {
+      type = 'danger';
+    } else if (m.toLowerCase().includes('uyarı') || m.toLowerCase().includes('warning') || m.toLowerCase().includes('dikkat')) {
+      type = 'warning';
+    }
+    window.showToast(m, type);
+  };
+
+  // Modern Confirmation Pop-up Modal Promise (Replaces native window.confirm)
+  window.showConfirm = function(message, title = null, okText = null, cancelText = null) {
+    return new Promise((resolve) => {
+      const modalEl = document.getElementById('globalConfirmModal');
+      if (!modalEl) {
+        resolve(true);
+        return;
+      }
+      const isEn = (window.i18n && window.i18n.currentLang === 'en');
+      const finalTitle = title || (isEn ? 'Confirmation' : 'İşlem Onayı');
+      const finalOk = okText || (isEn ? 'Yes, Confirm' : 'Evet, Onayla');
+      const finalCancel = cancelText || (isEn ? 'Cancel' : 'İptal');
+
+      const titleEl = document.getElementById('globalConfirmTitle');
+      const msgEl = document.getElementById('globalConfirmMessage');
+      const okBtn = document.getElementById('globalConfirmOkBtn');
+      const cancelBtn = document.getElementById('globalConfirmCancelBtn');
+
+      if (titleEl) titleEl.querySelector('span').textContent = finalTitle;
+      if (msgEl) msgEl.innerHTML = message;
+      if (okBtn) okBtn.textContent = finalOk;
+      if (cancelBtn) cancelBtn.textContent = finalCancel;
+
+      const bsModal = new bootstrap.Modal(modalEl);
+
+      let confirmed = false;
+      const handleOk = () => {
+        confirmed = true;
+        bsModal.hide();
+        resolve(true);
+      };
+      const handleHidden = () => {
+        okBtn.removeEventListener('click', handleOk);
+        modalEl.removeEventListener('hidden.bs.modal', handleHidden);
+        if (!confirmed) resolve(false);
+      };
+
+      okBtn.addEventListener('click', handleOk);
+      modalEl.addEventListener('hidden.bs.modal', handleHidden);
+      bsModal.show();
+    });
+  };
+
+  // Theme Management
+  function initTheme() {
+    const saved = localStorage.getItem('pyradius_theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', saved);
+    updateThemeIcon(saved);
+  }
+  function toggleTheme() {
+    const current = document.documentElement.getAttribute('data-theme') || 'dark';
+    const target = current === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', target);
+    localStorage.setItem('pyradius_theme', target);
+    updateThemeIcon(target);
+  }
+  function updateThemeIcon(theme) {
+    const icon = document.getElementById('themeIcon');
+    if (!icon) return;
+    if (theme === 'light') {
+      icon.className = 'bi bi-moon-stars-fill text-warning';
+    } else {
+      icon.className = 'bi bi-sun-fill text-warning';
+    }
+  }
+  initTheme();
+
+  // Password Change Modal
+  function openChangePasswordModal() {
+    document.getElementById('modalCurrentPass').value = '';
+    document.getElementById('modalNewPass').value = '';
+    document.getElementById('modalNewPassConfirm').value = '';
+    document.getElementById('modalPassAlert').classList.add('d-none');
+    const modal = new bootstrap.Modal(document.getElementById('changePasswordModal'));
+    modal.show();
+  }
+  async function submitPasswordChange() {
+    const cur = document.getElementById('modalCurrentPass').value;
+    const np1 = document.getElementById('modalNewPass').value;
+    const np2 = document.getElementById('modalNewPassConfirm').value;
+    const alertDiv = document.getElementById('modalPassAlert');
+    if (!cur || !np1) {
+      alertDiv.textContent = window.i18n.t('msg_pass_min_length');
+      alertDiv.classList.remove('d-none');
+      return;
+    }
+    if (np1 !== np2) {
+      alertDiv.textContent = window.i18n.t('msg_pass_mismatch');
+      alertDiv.classList.remove('d-none');
+      return;
+    }
+    try {
+      const res = await fetch('/api/user/change-password', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ current_password: cur, new_password: np1 })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        bootstrap.Modal.getInstance(document.getElementById('changePasswordModal')).hide();
+        window.showToast(window.i18n.t('msg_pass_changed'), 'success');
+      } else {
+        alertDiv.textContent = data.message || window.i18n.t('error');
+        alertDiv.classList.remove('d-none');
+      }
+    } catch(err) {
+      alertDiv.textContent = err.message;
+      alertDiv.classList.remove('d-none');
+    }
+  }
+
+  // Tarayıcı otomatik tamamlama (Chrome/Edge Autofill) global engelleme
+  window.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('form').forEach(f => f.setAttribute('autocomplete', 'off'));
+    document.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea').forEach(el => {
+      if (!el.getAttribute('autocomplete')) el.setAttribute('autocomplete', 'off');
+      el.setAttribute('autocorrect', 'off');
+      el.setAttribute('autocapitalize', 'off');
+      el.setAttribute('spellcheck', 'false');
+      el.setAttribute('data-lpignore', 'true');
+    });
+
+    // Chrome'un arama/metin kutularına zorla yerleştirdiği kayıtlı kullanıcı adlarını temizle
+    const purgeAutofilledCreds = () => {
+      const targetIds = [
+        'wlSearchInput', 'defaultValueInput', 'logSearchInput', 
+        'defaultCustomAttrKey', 'modalUserCid', 'addWlNumber', 
+        'newNasIp', 'cfgServerName', 'cfgListenIp'
+      ];
+      targetIds.forEach(id => {
+        const inp = document.getElementById(id);
+        if (inp && (inp.value === 'admin' || inp.matches(':-webkit-autofill'))) {
+          inp.value = '';
+        }
+      });
+    };
+    setTimeout(purgeAutofilledCreds, 50);
+    setTimeout(purgeAutofilledCreds, 250);
+    setTimeout(purgeAutofilledCreds, 600);
+  });
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
+
