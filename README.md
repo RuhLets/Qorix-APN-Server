@@ -3,6 +3,7 @@
 [![Python](https://img.shields.io/badge/Python-3.8%2B-blue.svg)](https://www.python.org/)
 [![RFC 2865](https://img.shields.io/badge/RFC-2865%20%2F%202866-green.svg)](https://tools.ietf.org/html/rfc2865)
 [![Status](https://img.shields.io/badge/Status-Production%20Ready-brightgreen.svg)]()
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/RuhLets/APN?quickstart=1)
 
 [🇬🇧 English](#english) | [🇹🇷 Türkçe](#türkçe)
 
@@ -50,6 +51,11 @@ Designed for enterprise networks, IoT deployments, private cellular APN gateways
 - SQLite 3
 
 ### ⚡ Quick Start (Linux / Ubuntu / Debian)
+
+#### 0. Try Instantly in Browser (GitHub Codespaces)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/RuhLets/APN?quickstart=1)
+
+Click the button above to launch a ready-to-use cloud environment. The server starts automatically on port `5000` (Default login: `admin` / `admin123`).
 
 #### 1. Automated Installation
 ```bash
@@ -139,6 +145,11 @@ sudo journalctl -u radius-server -f
 - SQLite 3
 
 ### ⚡ Hızlı Kurulum (Linux / Ubuntu / Debian)
+
+#### 0. Tarayıcıda Tek Tıkla Dene (GitHub Codespaces)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/RuhLets/APN?quickstart=1)
+
+Yukarıdaki butona tıklayarak kurulum yapmadan tarayıcı üzerinden anında deneyebilirsiniz. Sunucu `5000` portunda otomatik olarak başlar (Varsayılan giriş: `admin` / `admin123`).
 
 #### 1. Otomatik Kurulum
 ```bash
