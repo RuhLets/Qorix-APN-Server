@@ -52,7 +52,7 @@ Designed for enterprise networks, IoT deployments, private cellular APN gateways
 
 ### ⚡ Quick Start (Linux / Ubuntu / Debian)
 
-#### 0. Try Instantly in Browser (GitHub Codespaces)
+#### Try Instantly in Browser (GitHub Codespaces)
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/RuhLets/APN?quickstart=1)
 
 Click the button above to launch a ready-to-use cloud environment. The server starts automatically on port `5000` (Default login: `admin` / `admin123`).
@@ -146,7 +146,7 @@ sudo journalctl -u radius-server -f
 
 ### ⚡ Hızlı Kurulum (Linux / Ubuntu / Debian)
 
-#### 0. Tarayıcıda Tek Tıkla Dene (GitHub Codespaces)
+#### Tarayıcıda Tek Tıkla Dene (GitHub Codespaces)
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/RuhLets/APN?quickstart=1)
 
 Yukarıdaki butona tıklayarak kurulum yapmadan tarayıcı üzerinden anında deneyebilirsiniz. Sunucu `5000` portunda otomatik olarak başlar (Varsayılan giriş: `admin` / `admin123`).
