@@ -1,9 +1,3 @@
-"""
-RADIUS Accounting Server — UDP 1813
-RFC 2866 uyumlu Accounting-Request alıcısı.
-Accounting-Start, Stop ve Interim-Update paketlerini işler.
-"""
-
 import hashlib
 import logging
 import socket
