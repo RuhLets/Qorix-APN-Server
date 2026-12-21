@@ -9,13 +9,13 @@ if ! pgrep -f "python.*main.py" > /dev/null 2>&1; then
     --secret radius-secret-2026 \
     --admin-user admin \
     --admin-pass admin123 \
-    > /tmp/pyradius.log 2>&1 &
+    > /tmp/qorix.log 2>&1 &
   sleep 2
 fi
 
 echo "========================================================"
-echo "  PyRadius AAA Server & IPAM Portal is running!"
+echo "  Qorix AAA Server & IPAM Portal is running!"
 echo "  Web Panel : Port 5000 (Open from the Ports tab)"
 echo "  Login     : admin / admin123"
-echo "  Logs      : tail -f /tmp/pyradius.log"
+echo "  Logs      : tail -f /tmp/qorix.log"
 echo "========================================================"

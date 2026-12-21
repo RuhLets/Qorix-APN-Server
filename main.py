@@ -59,7 +59,7 @@ def run_web_server(flask_app, host: str, port: int, ssl_cert=None, ssl_key=None)
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description='Kurumsal RADIUS AAA Sunucusu + Web Yönetim Paneli',
+        description='Qorix RADIUS AAA Sunucusu + Web Yönetim Paneli',
         formatter_class=argparse.ArgumentDefaultsHelpFormatter
     )
     parser.add_argument('--host', default='0.0.0.0', help='RADIUS dinleme adresi')
@@ -91,7 +91,7 @@ def main():
     args = parse_args()
     logging.getLogger().setLevel(getattr(logging, args.log_level))
     logger.info('=' * 60)
-    logger.info('  Kurumsal APN & RADIUS AAA Sunucusu')
+    logger.info('  Qorix APN & RADIUS AAA Sunucusu')
     logger.info('=' * 60)
 
     # ── Veritabanı & Yedekleme ─────────────────────────────────
@@ -274,7 +274,7 @@ def main():
         persistence.checkpoint()
     except Exception as e:
         logger.debug('Checkpoint hatası: %s', e)
-    logger.info('Kurumsal APN & RADIUS AAA Sunucusu başarıyla kapatıldı.')
+    logger.info('Qorix APN & RADIUS AAA Sunucusu başarıyla kapatıldı.')
 
 
 if __name__ == '__main__':

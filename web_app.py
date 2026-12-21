@@ -326,7 +326,7 @@ def create_app(radius, request_log, persistence, config: dict, server_thread=Non
         is_running = ctrl.is_running() if ctrl and hasattr(ctrl, 'is_running') else True
         primary_subnet = str(getattr(radius.ip_manager, 'subnet', config.get('subnet', '10.0.0.0/24')))
         safe_config = {
-            'server_name': persistence.load_setting('server_name', 'PYRADIUS-SERVER-01'),
+            'server_name': persistence.load_setting('server_name', 'QORIX-SERVER-01'),
             'primary_subnet': primary_subnet,
             'subnet': primary_subnet,
             'pools': pools,

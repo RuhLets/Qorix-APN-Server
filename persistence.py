@@ -218,14 +218,14 @@ class PersistenceManager:
         return [{'calling_station_id': r['calling_station_id'], 'description': r['description'] or '', 'is_active': bool(r['is_active']), 'created_at': r['created_at']} for r in rows]
 
     DEFAULT_BRANDING = {
-        'app_title_main': 'PYRADIUS AAA SYSTEM',
+        'app_title_main': 'QORIX AAA SYSTEM',
         'app_title_sub': 'Enterprise Server',
         'app_subtitle': 'APN / RADIUS AAA Portal',
-        'app_login_title': 'Enterprise RADIUS Server',
+        'app_login_title': 'Qorix RADIUS Server',
         'app_icon': 'bi-shield-shaded',
         'app_logo_url': '',
         'app_favicon_url': '',
-        'app_footer': 'PyRadius AAA Server &bull; RFC 2865 / RFC 2866 Standard Compliant &bull; Enterprise AAA & IPAM Platform'
+        'app_footer': 'Qorix AAA Server &bull; RFC 2865 / RFC 2866 Standard Compliant &bull; Enterprise AAA & IPAM Platform'
     }
 
     def get_branding(self) -> Dict[str, str]:
@@ -234,7 +234,7 @@ class PersistenceManager:
             val = self.load_setting(f'brand_{k}', default_val)
             branding[k] = val if val is not None else default_val
         # Support aliases
-        branding['app_title_top'] = branding.get('app_title_main', 'PYRADIUS AAA SYSTEM')
+        branding['app_title_top'] = branding.get('app_title_main', 'QORIX AAA SYSTEM')
         branding['app_logo_icon'] = branding.get('app_icon', 'bi-shield-shaded')
         branding['app_logo_image'] = branding.get('app_logo_url', '')
         branding['app_favicon'] = branding.get('app_favicon_url', '')

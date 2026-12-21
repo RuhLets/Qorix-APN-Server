@@ -166,7 +166,7 @@ class SyslogForwarder:
         if not host:
             return (False, 'Hedef Syslog sunucu adresi (IP/Hostname) boş olamaz.')
         try:
-            test_item = {'severity': 'NOTICE', 'tag': 'RADIUS-TEST', 'message': f"Enterprise RADIUS Syslog Entegrasyon Test Paketi — Başarılı! Zaman: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}", 'timestamp': datetime.now(timezone.utc)}
+            test_item = {'severity': 'NOTICE', 'tag': 'RADIUS-TEST', 'message': f"Qorix RADIUS Syslog Entegrasyon Test Paketi — Başarılı! Zaman: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}", 'timestamp': datetime.now(timezone.utc)}
             packet = self._build_syslog_packet(test_item, facility)
             if protocol.upper() == 'TCP':
                 self._send_tcp(host, port, packet)

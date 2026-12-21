@@ -6,14 +6,14 @@
   <script>
     (function() {
       try {
-        var t = localStorage.getItem('pyradius_theme') || 'dark';
+        var t = localStorage.getItem('qorix_theme') || localStorage.getItem('pyradius_theme') || 'dark';
         document.documentElement.setAttribute('data-theme', t);
       } catch(e) {
         document.documentElement.setAttribute('data-theme', 'dark');
       }
     })();
   </script>
-  <title>{% block title %}{{ branding.app_title_main if branding else 'PYRADIUS AAA SYSTEM' }}{% endblock %}</title>
+  <title>{% block title %}{{ branding.app_title_main if branding else 'QORIX AAA SYSTEM' }}{% endblock %}</title>
   {% if branding and branding.app_favicon_url %}
   <link rel="icon" href="{{ branding.app_favicon_url }}">
   {% endif %}
@@ -387,7 +387,7 @@
         {% endif %}
         <div class="overflow-hidden">
           <div class="fw-bold text-truncate" style="font-size: 0.95rem; letter-spacing: -0.02em;">
-            {{ branding.app_title_main if branding and branding.app_title_main else 'PYRADIUS AAA SYSTEM' }}
+            {{ branding.app_title_main if branding and branding.app_title_main else 'QORIX AAA SYSTEM' }}
           </div>
           <div class="text-primary small fw-semibold text-truncate" style="font-size: 0.72rem;">
             {{ branding.app_title_sub if branding and branding.app_title_sub else 'Enterprise Server' }}
@@ -688,7 +688,7 @@
 
   // Theme Management
   function initTheme() {
-    const saved = localStorage.getItem('pyradius_theme') || 'dark';
+    const saved = localStorage.getItem('qorix_theme') || localStorage.getItem('pyradius_theme') || 'dark';
     document.documentElement.setAttribute('data-theme', saved);
     updateThemeIcon(saved);
   }
@@ -696,7 +696,7 @@
     const current = document.documentElement.getAttribute('data-theme') || 'dark';
     const target = current === 'dark' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', target);
-    localStorage.setItem('pyradius_theme', target);
+    localStorage.setItem('qorix_theme', target);
     updateThemeIcon(target);
   }
   function updateThemeIcon(theme) {

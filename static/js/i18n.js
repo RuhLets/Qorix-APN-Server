@@ -1,11 +1,11 @@
 /**
- * PYRADIUS AAA SYSTEM - Internationalization (i18n) Engine
+ * QORIX AAA SYSTEM - Internationalization (i18n) Engine
  * Supports seamless bilingual switching (Turkish 'tr' / English 'en')
  */
 
 const I18N_DICTIONARY = {
   "tr": {
-    "app_title": "PYRADIUS AAA SYSTEM",
+    "app_title": "QORIX AAA SYSTEM",
     "enterprise_server": "Enterprise Server",
     "app_subtitle": "APN / RADIUS AAA Portal",
     "lang_switch": "Dili Değiştir / Switch Language",
@@ -68,8 +68,8 @@ const I18N_DICTIONARY = {
     "msg_pass_mismatch": "Yeni şifreler birbiriyle eşleşmiyor!",
     "msg_pass_min_length": "Şifre en az 6 karakter olmalıdır!",
     "msg_pass_changed": "Şifreniz başarıyla değiştirildi.",
-    "login_page_title": "Giriş • Enterprise RADIUS Server",
-    "login_title": "Enterprise RADIUS AAA",
+    "login_page_title": "Giriş • Qorix RADIUS Server",
+    "login_title": "Qorix RADIUS AAA",
     "login_subtitle": "Güvenli Yönetim Paneli Girişi",
     "lbl_username": "Kullanıcı Adı",
     "ph_username": "Kullanıcı adınızı giriniz",
@@ -387,14 +387,14 @@ const I18N_DICTIONARY = {
     "integrations_btn_test": "Test Paketi Gönder",
     "integrations_btn_save": "Entegrasyon Ayarlarını Kaydet",
     "integrations_card_compliance_title": "5651 Sayılı Kanun & SIEM Uyumluluk Bilgisi",
-    "integrations_card_compliance_desc": "PyRadius AAA sistemi, kimlik doğrulama isteklerini (Access-Request), onayları (Access-Accept), redleri (Access-Reject), atanan IP ve NAS-IP adreslerini zaman damgalı (timestamped) olarak loglar. Merkezi SIEM aktarımı sayesinde logların manipüle edilemezliği ve değişmezliği garanti altına alınır.",
+    "integrations_card_compliance_desc": "Qorix AAA sistemi, kimlik doğrulama isteklerini (Access-Request), onayları (Access-Accept), redleri (Access-Reject), atanan IP ve NAS-IP adreslerini zaman damgalı (timestamped) olarak loglar. Merkezi SIEM aktarımı sayesinde logların manipüle edilemezliği ve değişmezliği garanti altına alınır.",
     "integrations_siem_note": "Syslog paketleri merkezi SIEM sunucularında (Splunk, QRadar, Wazuh, Logsign, Graylog) doğrudan ayrıştırılıp indekslenebilir.",
     "branding_title": "Arayüz & Görsel Kimlik (Branding)",
     "branding_subtitle": "Kurumsal kimliğinize göre panel başlıklarını, logoları, ikonları ve portal açıklamalarını özelleştirin.",
     "branding_card_text_title": "Panel Başlıkları ve Açıklamalar",
     "branding_card_text_desc": "Sol üst menü, tarayıcı sekmesi ve giriş ekranındaki kurumsal başlıkları belirleyin.",
     "branding_lbl_main_title": "Ana Sistem Başlığı (App Title)",
-    "branding_ph_main_title": "Örnek: PYRADIUS AAA SYSTEM",
+    "branding_ph_main_title": "Örnek: QORIX AAA SYSTEM",
     "branding_hint_main_title": "Sol üstteki ana başlık ve tarayıcı sekme başlığı.",
     "branding_lbl_server_title": "Sunucu Tipi / Kurum Adı",
     "branding_ph_server_title": "Örnek: Enterprise Server veya APN Gateway",
@@ -403,7 +403,7 @@ const I18N_DICTIONARY = {
     "branding_ph_subtitle": "Örnek: APN / RADIUS AAA Portal",
     "branding_hint_subtitle": "Sol üst logo altındaki 3. satır açıklama metni.",
     "branding_lbl_login_title": "Giriş Ekranı Kart Başlığı",
-    "branding_ph_login_title": "Örnek: Enterprise RADIUS Server",
+    "branding_ph_login_title": "Örnek: Qorix RADIUS Server",
     "branding_hint_login_title": "Giriş (Login) kartı üzerindeki ana başlık.",
     "branding_card_logo_title": "Logo ve Görsel Varlıklar",
     "branding_card_logo_desc": "Kurumsal logo ve tarayıcı favicon görsellerini tanımlayın.",
@@ -461,7 +461,7 @@ const I18N_DICTIONARY = {
     "nas_msg_deleted": "NAS cihazı silindi: {ip}"
   },
   "en": {
-    "app_title": "PYRADIUS AAA SYSTEM",
+    "app_title": "QORIX AAA SYSTEM",
     "enterprise_server": "Enterprise Server",
     "app_subtitle": "APN / RADIUS AAA Portal",
     "lang_switch": "Switch Language / Dili Değiştir",
@@ -524,8 +524,8 @@ const I18N_DICTIONARY = {
     "msg_pass_mismatch": "New passwords do not match!",
     "msg_pass_min_length": "Password must be at least 6 characters long!",
     "msg_pass_changed": "Your password has been changed successfully.",
-    "login_page_title": "Login • Enterprise RADIUS Server",
-    "login_title": "Enterprise RADIUS AAA",
+    "login_page_title": "Login • Qorix RADIUS Server",
+    "login_title": "Qorix RADIUS AAA",
     "login_subtitle": "Secure Admin Panel Sign In",
     "lbl_username": "Username",
     "ph_username": "Enter your username",
@@ -843,14 +843,14 @@ const I18N_DICTIONARY = {
     "integrations_btn_test": "Send Test Packet",
     "integrations_btn_save": "Save Integration Settings",
     "integrations_card_compliance_title": "Compliance & SIEM Integrity",
-    "integrations_card_compliance_desc": "The PyRadius AAA system timestamps and securely logs all authentication requests (Access-Request), accepts (Access-Accept), rejects (Access-Reject), assigned IPs, and NAS-IP addresses. Central SIEM streaming ensures unalterable and verifiable log integrity.",
+    "integrations_card_compliance_desc": "The Qorix AAA system timestamps and securely logs all authentication requests (Access-Request), accepts (Access-Accept), rejects (Access-Reject), assigned IPs, and NAS-IP addresses. Central SIEM streaming ensures unalterable and verifiable log integrity.",
     "integrations_siem_note": "Syslog packets can be directly parsed and indexed by central SIEM servers (Splunk, QRadar, Wazuh, Logsign, Graylog).",
     "branding_title": "UI Branding & Custom Logo",
     "branding_subtitle": "Customize panel headers, logos, icons, and portal descriptions to match your corporate identity.",
     "branding_card_text_title": "Panel Titles and Descriptions",
     "branding_card_text_desc": "Configure titles displayed in the top-left sidebar, browser tab, and login screen.",
     "branding_lbl_main_title": "Main System Title (App Title)",
-    "branding_ph_main_title": "Example: PYRADIUS AAA SYSTEM",
+    "branding_ph_main_title": "Example: QORIX AAA SYSTEM",
     "branding_hint_main_title": "Main title displayed in the top-left menu and browser tab.",
     "branding_lbl_server_title": "Server Type / Organization Name",
     "branding_ph_server_title": "Example: Enterprise Server or APN Gateway",
@@ -859,7 +859,7 @@ const I18N_DICTIONARY = {
     "branding_ph_subtitle": "Example: APN / RADIUS AAA Portal",
     "branding_hint_subtitle": "3rd line description text under the top-left logo.",
     "branding_lbl_login_title": "Login Card Header",
-    "branding_ph_login_title": "Example: Enterprise RADIUS Server",
+    "branding_ph_login_title": "Example: Qorix RADIUS Server",
     "branding_hint_login_title": "Main title displayed on the login card.",
     "branding_card_logo_title": "Logo and Visual Assets",
     "branding_card_logo_desc": "Define corporate logo and browser favicon image URLs.",
@@ -920,7 +920,7 @@ const I18N_DICTIONARY = {
 
 class I18nManager {
     constructor() {
-        this.currentLang = localStorage.getItem('pyradius_lang') || 'tr';
+        this.currentLang = localStorage.getItem('qorix_lang') || localStorage.getItem('pyradius_lang') || 'tr';
     }
 
     init() {
@@ -931,7 +931,7 @@ class I18nManager {
     setLanguage(lang) {
         if (lang !== 'tr' && lang !== 'en') lang = 'tr';
         this.currentLang = lang;
-        localStorage.setItem('pyradius_lang', lang);
+        localStorage.setItem('qorix_lang', lang);
         this.applyLanguage(lang);
         this.updateToggleButton();
         window.dispatchEvent(new CustomEvent('languageChanged', { detail: { lang } }));

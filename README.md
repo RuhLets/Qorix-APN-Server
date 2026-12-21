@@ -1,4 +1,4 @@
-# 🛡️ PyRadius AAA Server & IPAM Portal
+# 🛡️ Qorix AAA Server & IPAM Portal
 
 [![Python](https://img.shields.io/badge/Python-3.8%2B-blue.svg)](https://www.python.org/)
 [![RFC 2865](https://img.shields.io/badge/RFC-2865%20%2F%202866-green.svg)](https://tools.ietf.org/html/rfc2865)
@@ -12,7 +12,7 @@
 <a name="english"></a>
 ## 🇬🇧 English
 
-**PyRadius** is a high-performance Python-based **RADIUS (Remote Authentication Dial-In User Service) AAA Server** and **IPAM (IP Address Management) Portal** featuring a real-time web management panel, permanent static IP allocation, visual IP pool maps, access whitelisting, audit logging, and RFC 2865 / 2866 compliance.
+**Qorix** is a high-performance Python-based **RADIUS (Remote Authentication Dial-In User Service) AAA Server** and **IPAM (IP Address Management) Portal** featuring a real-time web management panel, permanent static IP allocation, visual IP pool maps, access whitelisting, audit logging, and RFC 2865 / 2866 compliance.
 
 Designed for enterprise networks, IoT deployments, private cellular APN gateways, and isolated/air-gapped telecom infrastructures (100% offline web assets, zero external CDN dependencies).
 
@@ -106,7 +106,7 @@ sudo journalctl -u radius-server -f
 <a name="türkçe"></a>
 ## 🇹🇷 Türkçe
 
-**PyRadius**, gerçek zamanlı web yönetim paneline, kalıcı sabit IP tahsisine, görsel IP havuz haritasına, yetkili numara (Whitelist) erişim kontrolüne, denetim izine (Audit Trail) ve RFC 2865 / 2866 uyumluluğuna sahip Python tabanlı bir **RADIUS AAA Sunucusu** ve **IPAM (IP Adresi Yönetimi) Portalıdır**.
+**Qorix**, gerçek zamanlı web yönetim paneline, kalıcı sabit IP tahsisine, görsel IP havuz haritasına, yetkili numara (Whitelist) erişim kontrolüne, denetim izine (Audit Trail) ve RFC 2865 / 2866 uyumluluğuna sahip Python tabanlı bir **RADIUS AAA Sunucusu** ve **IPAM (IP Adresi Yönetimi) Portalıdır**.
 
 Özel hücresel APN ağ geçitleri, IoT saha cihazları ve internete kapalı (offline / air-gapped) ağlar için tasarlanmıştır. Tüm arayüz kütüphaneleri yerel olarak paketlendiği için dış CDN veya internet erişimi gerektirmez.
 

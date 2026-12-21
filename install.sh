@@ -3,7 +3,7 @@
 set -e
 
 echo "======================================================="
-echo "  PyRadius AAA Server Kurulumu..."
+echo "  Qorix AAA Server Kurulumu..."
 echo "======================================================="
 
 if [ "$EUID" -ne 0 ]; then
@@ -42,7 +42,7 @@ chmod -R 755 "$INSTALL_DIR"
 echo "[+] Systemd servis dosyası kuruluyor..."
 cat << 'EOF' > /etc/systemd/system/radius-server.service
 [Unit]
-Description=PyRadius AAA Server & Web Panel
+Description=Qorix AAA Server & Web Panel
 After=network.target
 StartLimitIntervalSec=0
 

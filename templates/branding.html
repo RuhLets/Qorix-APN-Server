@@ -12,7 +12,7 @@
 
       <div class="mb-3">
         <label class="form-label text-muted small fw-medium" data-i18n="branding_lbl_main_title">Ana Sistem Başlığı (App Title)</label>
-        <input type="text" id="brandAppTitleMain" class="form-control form-control-sm font-mono" value="{{ branding.app_title_main if branding and branding.app_title_main else 'PYRADIUS AAA SYSTEM' }}" placeholder="Örnek: PYRADIUS AAA SYSTEM" data-i18n-placeholder="branding_ph_main_title" oninput="updateLivePreviews()" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true">
+        <input type="text" id="brandAppTitleMain" class="form-control form-control-sm font-mono" value="{{ branding.app_title_main if branding and branding.app_title_main else 'QORIX AAA SYSTEM' }}" placeholder="Örnek: QORIX AAA SYSTEM" data-i18n-placeholder="branding_ph_main_title" oninput="updateLivePreviews()" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true">
         <div class="form-text text-muted" style="font-size: 0.72rem;" data-i18n="branding_hint_main_title">Sol üstteki ana başlık ve tarayıcı sekme başlığı.</div>
       </div>
 
@@ -30,7 +30,7 @@
 
       <div class="mb-3">
         <label class="form-label text-muted small fw-medium" data-i18n="branding_lbl_login_title">Giriş Ekranı Kart Başlığı</label>
-        <input type="text" id="brandAppLoginTitle" class="form-control form-control-sm font-mono" value="{{ branding.app_login_title if branding and branding.app_login_title else 'Enterprise RADIUS Server' }}" placeholder="Örnek: Enterprise RADIUS Server" data-i18n-placeholder="branding_ph_login_title" oninput="updateLivePreviews()" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true">
+        <input type="text" id="brandAppLoginTitle" class="form-control form-control-sm font-mono" value="{{ branding.app_login_title if branding and branding.app_login_title else 'Qorix RADIUS Server' }}" placeholder="Örnek: Qorix RADIUS Server" data-i18n-placeholder="branding_ph_login_title" oninput="updateLivePreviews()" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true">
         <div class="form-text text-muted" style="font-size: 0.72rem;" data-i18n="branding_hint_login_title">Giriş (Login) kartı üzerindeki ana başlık.</div>
       </div>
 
@@ -102,7 +102,7 @@
               </div>
             </div>
             <div class="overflow-hidden">
-              <div class="fw-bold text-truncate font-mono" style="font-size: 0.92rem; color: #f3f4f6;" id="darkPreviewMainTitle">{{ branding.app_title_main if branding and branding.app_title_main else 'PYRADIUS AAA SYSTEM' }}</div>
+              <div class="fw-bold text-truncate font-mono" style="font-size: 0.92rem; color: #f3f4f6;" id="darkPreviewMainTitle">{{ branding.app_title_main if branding and branding.app_title_main else 'QORIX AAA SYSTEM' }}</div>
               <div class="text-primary small fw-semibold text-truncate" style="font-size: 0.72rem;" id="darkPreviewSubTitle">{{ branding.app_title_sub if branding and branding.app_title_sub else 'Enterprise Server' }}</div>
               <div class="text-muted small text-truncate" style="font-size: 0.68rem;" id="darkPreviewSubtitle">{{ branding.app_subtitle if branding and branding.app_subtitle else 'APN / RADIUS AAA Portal' }}</div>
             </div>
@@ -112,8 +112,8 @@
         <div>
           <div class="text-muted small mb-1" style="font-size: 0.7rem;">Giriş Ekranı (Login Header)</div>
           <div class="p-2 rounded-3 text-center" style="background-color: #111827; border: 1px solid #1f293d;">
-            <div class="fw-bold small" style="color: #f3f4f6;" id="darkPreviewLoginTitle">{{ branding.app_login_title if branding and branding.app_login_title else 'Enterprise RADIUS Server' }}</div>
-            <div class="text-muted" style="font-size: 0.68rem;">Kurumsal RADIUS AAA Sunucusu</div>
+            <div class="fw-bold small" style="color: #f3f4f6;" id="darkPreviewLoginTitle">{{ branding.app_login_title if branding and branding.app_login_title else 'Qorix RADIUS Server' }}</div>
+            <div class="text-muted" style="font-size: 0.68rem;">Qorix RADIUS AAA Sunucusu</div>
           </div>
         </div>
       </div>
@@ -135,7 +135,7 @@
               </div>
             </div>
             <div class="overflow-hidden">
-              <div class="fw-bold text-truncate font-mono" style="font-size: 0.92rem; color: #0f172a;" id="lightPreviewMainTitle">{{ branding.app_title_main if branding and branding.app_title_main else 'PYRADIUS AAA SYSTEM' }}</div>
+              <div class="fw-bold text-truncate font-mono" style="font-size: 0.92rem; color: #0f172a;" id="lightPreviewMainTitle">{{ branding.app_title_main if branding and branding.app_title_main else 'QORIX AAA SYSTEM' }}</div>
               <div class="text-primary small fw-semibold text-truncate" style="font-size: 0.72rem;" id="lightPreviewSubTitle">{{ branding.app_title_sub if branding and branding.app_title_sub else 'Enterprise Server' }}</div>
               <div class="text-muted small text-truncate" style="font-size: 0.68rem;" id="lightPreviewSubtitle">{{ branding.app_subtitle if branding and branding.app_subtitle else 'APN / RADIUS AAA Portal' }}</div>
             </div>
@@ -145,8 +145,8 @@
         <div>
           <div class="text-muted small mb-1" style="font-size: 0.7rem;">Giriş Ekranı (Login Header)</div>
           <div class="p-2 rounded-3 text-center shadow-sm" style="background-color: #ffffff; border: 1px solid #e2e8f0;">
-            <div class="fw-bold small" style="color: #0f172a;" id="lightPreviewLoginTitle">{{ branding.app_login_title if branding and branding.app_login_title else 'Enterprise RADIUS Server' }}</div>
-            <div class="text-muted" style="font-size: 0.68rem;">Kurumsal RADIUS AAA Sunucusu</div>
+            <div class="fw-bold small" style="color: #0f172a;" id="lightPreviewLoginTitle">{{ branding.app_login_title if branding and branding.app_login_title else 'Qorix RADIUS Server' }}</div>
+            <div class="text-muted" style="font-size: 0.68rem;">Qorix RADIUS AAA Sunucusu</div>
           </div>
         </div>
       </div>
@@ -168,10 +168,10 @@
 {% block scripts %}
 <script>
 function updateLivePreviews() {
-  const mainTitle = document.getElementById('brandAppTitleMain').value.trim() || 'PYRADIUS AAA SYSTEM';
+  const mainTitle = document.getElementById('brandAppTitleMain').value.trim() || 'QORIX AAA SYSTEM';
   const subTitle = document.getElementById('brandAppTitleSub').value.trim() || 'Enterprise Server';
   const subtitle = document.getElementById('brandAppSubtitle').value.trim() || 'APN / RADIUS AAA Portal';
-  const loginTitle = document.getElementById('brandAppLoginTitle').value.trim() || 'Enterprise RADIUS Server';
+  const loginTitle = document.getElementById('brandAppLoginTitle').value.trim() || 'Qorix RADIUS Server';
   const iconClass = document.getElementById('brandAppIcon').value || 'bi-shield-shaded';
   const logoUrl = document.getElementById('brandAppLogoUrl').value.trim();
 
@@ -259,10 +259,10 @@ async function resetBrandingDefaults() {
     const res = await fetch('/api/branding/reset', { method: 'POST' });
     const data = await res.json();
     if (data.ok) {
-      document.getElementById('brandAppTitleMain').value = 'PYRADIUS AAA SYSTEM';
+      document.getElementById('brandAppTitleMain').value = 'QORIX AAA SYSTEM';
       document.getElementById('brandAppTitleSub').value = 'Enterprise Server';
       document.getElementById('brandAppSubtitle').value = 'APN / RADIUS AAA Portal';
-      document.getElementById('brandAppLoginTitle').value = 'Enterprise RADIUS Server';
+      document.getElementById('brandAppLoginTitle').value = 'Qorix RADIUS Server';
       document.getElementById('brandAppIcon').value = 'bi-shield-shaded';
       document.getElementById('brandAppLogoUrl').value = '';
       document.getElementById('brandAppFaviconUrl').value = '';

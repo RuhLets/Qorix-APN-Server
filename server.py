@@ -153,7 +153,7 @@ class RadiusServiceController:
         return self.secret
 
 class AdminCLI(threading.Thread):
-    BANNER = '\n+--------------------------------------------------+\n|   PyRadius AAA Server - Admin CLI               |\n|   Komutlar için: help                            |\n+--------------------------------------------------+\n'
+    BANNER = '\n+--------------------------------------------------+\n|   Qorix AAA Server - Admin CLI                  |\n|   Komutlar için: help                            |\n+--------------------------------------------------+\n'
     HELP_TEXT = "\nKullanılabilir Komutlar:\n  stats                      Sunucu istatistiklerini göster\n  leases                     Aktif IP kira tablosunu göster\n  profiles                   Tüm attribute profillerini göster\n  revoke <calling_id>        Bir kullanıcının IP kirasını iptal et\n  change-ip <id> [yeni_ip]   Kullanıcının IP'sini değiştir\n  set-global <attr>=<value>  DEFAULT Reply attribute ekle/güncelle\n  set-user <id> <attr>=<v>   Kullanıcıya özel Reply attribute ekle\n  remove-profile <id>        Kullanıcının özel profilini sil\n  quit / exit                Sunucuyu durdur\n"
 
     def __init__(self, radius: RadiusServer, server_thread: RadiusServerThread):
@@ -248,7 +248,7 @@ def _try_int(value: str):
         return value
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description='PyRadius AAA Server', formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    parser = argparse.ArgumentParser(description='Qorix AAA Server', formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     parser.add_argument('--host', default='0.0.0.0')
     parser.add_argument('--port', type=int, default=1812)
     parser.add_argument('--secret', default='radius-shared-secret-2026')
